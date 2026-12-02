@@ -1,0 +1,233 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered DramaNitam viewer account profile, virtual coin balance, and demo membership tier.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the viewer."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Verified account email address."
+        },
+        "coins": {
+          "type": "integer",
+          "description": "Virtual coin balance for unlocking episodes in demo mode."
+        },
+        "membership": {
+          "type": "string",
+          "enum": ["free", "vip_monthly", "vip_annual"],
+          "description": "Current membership tier."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user profile was created."
+        }
+      },
+      "required": ["uid", "name", "email", "coins", "membership", "createdAt"]
+    },
+    "Drama": {
+      "title": "Drama",
+      "description": "Short drama series catalog entry with Cloudinary or manual poster URL.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique identifier matching document ID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Drama series title."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200,
+          "description": "Short synopsis of the series."
+        },
+        "genre": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "description": "Genre label (e.g., Romance, Action, Thriller, CEO, Fantasy)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Popular", "New", "Ranking", "Romance", "Action"],
+          "description": "Primary browse tab category."
+        },
+        "posterUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Cloudinary or manual poster image URL."
+        },
+        "views": {
+          "type": "integer",
+          "description": "Total view count."
+        },
+        "isHot": {
+          "type": "boolean",
+          "description": "Whether the drama is featured as Hot."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when drama was published."
+        }
+      },
+      "required": ["id", "title", "description", "genre", "category", "posterUrl", "views", "isHot", "createdAt"]
+    },
+    "Episode": {
+      "title": "Episode",
+      "description": "Individual short episode belonging to a drama series with Cloudinary or manual video URL.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique identifier matching document ID."
+        },
+        "dramaId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent drama document ID."
+        },
+        "episodeNumber": {
+          "type": "integer",
+          "description": "Sequential episode number starting at 1."
+        },
+        "episodeTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Episode title."
+        },
+        "videoUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Cloudinary or manual MP4/WebM video URL."
+        },
+        "isFree": {
+          "type": "boolean",
+          "description": "Whether the episode is free to watch without VIP or coins."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when episode was added."
+        }
+      },
+      "required": ["id", "dramaId", "episodeNumber", "episodeTitle", "videoUrl", "isFree", "createdAt"]
+    },
+    "MyListEntry": {
+      "title": "MyListEntry",
+      "description": "Saved bookmark linking a viewer to a favorite drama.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "dramaId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Saved drama document ID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when bookmarked."
+        }
+      },
+      "required": ["userId", "dramaId", "createdAt"]
+    },
+    "WatchHistoryEntry": {
+      "title": "WatchHistoryEntry",
+      "description": "Viewer watch progress tracking the latest watched episode for a drama.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "dramaId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Drama document ID."
+        },
+        "episodeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Most recently watched episode ID."
+        },
+        "watchedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last playback event."
+        }
+      },
+      "required": ["userId", "dramaId", "episodeId", "watchedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile documents containing PII (email), coin balance, and demo membership tier."
+    },
+    "/dramas/{dramaId}": {
+      "schema": { "$ref": "#/entities/Drama" },
+      "description": "Public short drama series catalog managed by admin."
+    },
+    "/episodes/{episodeId}": {
+      "schema": { "$ref": "#/entities/Episode" },
+      "description": "Public drama episode catalog linked to dramas via dramaId, managed by admin."
+    },
+    "/myList/{entryId}": {
+      "schema": { "$ref": "#/entities/MyListEntry" },
+      "description": "Per-user saved drama bookmarks."
+    },
+    "/watchHistory/{historyId}": {
+      "schema": { "$ref": "#/entities/WatchHistoryEntry" },
+      "description": "Per-user watch history records."
+    }
+  }
+}

@@ -1,0 +1,267 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Primitives
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser()
+        && (
+          request.auth.token.email.lower() == 'perfectboyes806@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'coins', 'membership', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'name', 'email', 'coins', 'membership', 'createdAt'])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && data.coins is int
+        && data.coins >= 0
+        && data.coins <= 10000
+        && data.membership is string
+        && data.membership in ['free', 'vip_monthly', 'vip_annual']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDrama(data, dramaId) {
+      return data.keys().hasAll(['id', 'title', 'description', 'genre', 'category', 'posterUrl', 'views', 'isHot', 'createdAt'])
+        && data.keys().hasOnly(['id', 'title', 'description', 'genre', 'category', 'posterUrl', 'views', 'isHot', 'createdAt'])
+        && data.id is string
+        && isValidId(data.id)
+        && data.id == dramaId
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 120
+        && data.description is string
+        && data.description.size() >= 1
+        && data.description.size() <= 1200
+        && data.genre is string
+        && data.genre.size() >= 1
+        && data.genre.size() <= 50
+        && data.category is string
+        && data.category in ['Popular', 'New', 'Ranking', 'Romance', 'Action']
+        && data.posterUrl is string
+        && data.posterUrl.size() >= 1
+        && data.posterUrl.size() <= 1000
+        && data.views is int
+        && data.views >= 0
+        && data.views <= 1000000000
+        && data.isHot is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidEpisode(data, episodeId) {
+      return data.keys().hasAll(['id', 'dramaId', 'episodeNumber', 'episodeTitle', 'videoUrl', 'isFree', 'createdAt'])
+        && data.keys().hasOnly(['id', 'dramaId', 'episodeNumber', 'episodeTitle', 'videoUrl', 'isFree', 'createdAt'])
+        && data.id is string
+        && isValidId(data.id)
+        && data.id == episodeId
+        && data.dramaId is string
+        && isValidId(data.dramaId)
+        && data.episodeNumber is int
+        && data.episodeNumber >= 1
+        && data.episodeNumber <= 500
+        && data.episodeTitle is string
+        && data.episodeTitle.size() >= 1
+        && data.episodeTitle.size() <= 140
+        && data.videoUrl is string
+        && data.videoUrl.size() >= 1
+        && data.videoUrl.size() <= 1000
+        && data.isFree is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMyList(data) {
+      return data.keys().hasAll(['userId', 'dramaId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'dramaId', 'createdAt'])
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.dramaId is string
+        && isValidId(data.dramaId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWatchHistory(data) {
+      return data.keys().hasAll(['userId', 'dramaId', 'episodeId', 'watchedAt'])
+        && data.keys().hasOnly(['userId', 'dramaId', 'episodeId', 'watchedAt'])
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.dramaId is string
+        && isValidId(data.dramaId)
+        && data.episodeId is string
+        && isValidId(data.episodeId)
+        && data.watchedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+
+    // Health check document for SDK connectivity verification
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Users: strict PII isolation (owner or admin only)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().email.lower() == request.auth.token.email.lower()
+        && incoming().createdAt == request.time
+        && (
+          isAdmin()
+          || (incoming().membership == 'free' && incoming().coins == 50)
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin()
+          || (
+            isOwner(userId) && (
+              // Action 1: Update display name
+              incoming().diff(existing()).affectedKeys().hasOnly(['name'])
+              // Action 2: Activate demo membership or top-up demo coins
+              || incoming().diff(existing()).affectedKeys().hasOnly(['membership', 'coins'])
+              // Action 3: Spend or claim demo coins
+              || incoming().diff(existing()).affectedKeys().hasOnly(['coins'])
+            )
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Dramas: public streaming catalog, admin-only mutations
+    match /dramas/{dramaId} {
+      allow get: if isValidId(dramaId);
+      allow list: if true;
+
+      allow create: if isAdmin()
+        && isValidId(dramaId)
+        && isValidDrama(incoming(), dramaId)
+        && incoming().createdAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(dramaId)
+        && isValidDrama(incoming(), dramaId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'genre', 'category', 'posterUrl', 'views', 'isHot']);
+
+      allow delete: if isValidId(dramaId) && isAdmin();
+    }
+
+    // Episodes: public streaming catalog, admin-only mutations, parent drama must exist
+    match /episodes/{episodeId} {
+      allow get: if isValidId(episodeId);
+      allow list: if true;
+
+      allow create: if isAdmin()
+        && isValidId(episodeId)
+        && isValidEpisode(incoming(), episodeId)
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/dramas/$(incoming().dramaId));
+
+      allow update: if isAdmin()
+        && isValidId(episodeId)
+        && isValidEpisode(incoming(), episodeId)
+        && incoming().id == existing().id
+        && incoming().dramaId == existing().dramaId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['episodeNumber', 'episodeTitle', 'videoUrl', 'isFree']);
+
+      allow delete: if isValidId(episodeId) && isAdmin();
+    }
+
+    // My List: strict owner isolation on get, list, create, delete
+    match /myList/{entryId} {
+      allow get: if isSignedIn() && isValidId(entryId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidMyList(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isVerifiedUser() && isValidId(entryId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // Watch History: strict owner isolation on get, list, create, update, delete
+    match /watchHistory/{historyId} {
+      allow get: if isSignedIn() && isValidId(historyId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(historyId)
+        && isValidWatchHistory(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().watchedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(historyId)
+        && isValidWatchHistory(incoming())
+        && (existing().userId == request.auth.uid || isAdmin())
+        && incoming().userId == existing().userId
+        && incoming().dramaId == existing().dramaId
+        && incoming().watchedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['episodeId', 'watchedAt']);
+
+      allow delete: if isVerifiedUser() && isValidId(historyId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+  }
+}

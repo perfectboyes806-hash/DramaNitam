@@ -1,0 +1,6 @@
+{
+  "name": "DramaNitam",
+  "description": "Mobile-first vertical short drama streaming platform powered by Firebase Auth, Firestore, and Cloudinary media URLs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

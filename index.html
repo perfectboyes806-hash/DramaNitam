@@ -1,0 +1,3612 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DramaNitam — Short Drama Streaming</title>
+  <meta name="description" content="Mobile-first vertical short drama streaming platform powered by Firebase Auth, Firestore, and Cloudinary media URLs." />
+  <meta property="og:title" content="DramaNitam — Short Drama Streaming" />
+  <meta property="og:description" content="Stream bite-sized vertical romance, action, and thriller short dramas anywhere." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #09090d;
+      --bg-surface: #12121a;
+      --bg-elevated: #1a1a26;
+      --bg-glass: rgba(14, 14, 21, 0.86);
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-pink: #ec4899;
+      --accent-purple: #8b5cf6;
+      --accent-gradient: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
+      --accent-glow: 0 8px 28px rgba(236, 72, 153, 0.28);
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 22px;
+      --nav-height: 62px;
+      --header-height: 56px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      letter-spacing: 0.01em;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Outfit', sans-serif;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--accent-pink);
+      outline-offset: 2px;
+    }
+
+    /* Scrollbar styling */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 999px; }
+
+    /* Splash Screen */
+    #splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle at 50% 35%, rgba(236, 72, 153, 0.16), transparent 55%),
+                  radial-gradient(circle at 50% 70%, rgba(139, 92, 246, 0.14), transparent 55%),
+                  var(--bg-canvas);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+
+    #splash-screen.hidden-splash {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-mark {
+      width: 68px;
+      height: 68px;
+      border-radius: 20px;
+      background: var(--accent-gradient);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 18px 45px rgba(236, 72, 153, 0.35);
+      animation: splashFloat 1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite alternate;
+    }
+
+    @keyframes splashFloat {
+      from { transform: translateY(0) scale(1); }
+      to { transform: translateY(-4px) scale(1.03); }
+    }
+
+    .splash-bar {
+      width: 148px;
+      height: 3px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .splash-bar-fill {
+      height: 100%;
+      width: 40%;
+      background: var(--accent-gradient);
+      border-radius: 999px;
+      animation: splashProgress 1.1s ease-in-out forwards;
+    }
+
+    @keyframes splashProgress {
+      from { width: 15%; }
+      to { width: 100%; }
+    }
+
+    /* Top Header (3-zone contract on desktop, compact mobile bar) */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: var(--header-height);
+      background: var(--bg-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      height: 100%;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand-wordmark {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      white-space: nowrap;
+      flex-shrink: 0;
+      background: linear-gradient(90deg, #ffffff 30%, #f472b6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .desktop-nav {
+      display: none;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .desktop-nav-link {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding: 8px 2px;
+      position: relative;
+    }
+
+    .desktop-nav-link:hover,
+    .desktop-nav-link.active {
+      color: var(--text-primary);
+    }
+
+    .desktop-nav-link.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      border-radius: 999px;
+      background: var(--accent-gradient);
+    }
+
+    /* Buttons */
+    .btn-primary {
+      background: var(--accent-gradient);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 0.875rem;
+      min-height: 44px;
+      padding: 10px 20px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      box-shadow: var(--accent-glow);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      opacity: 0.94;
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+      font-weight: 600;
+      font-size: 0.875rem;
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      background: #222232;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: #fca5a5;
+      font-weight: 600;
+      font-size: 0.8125rem;
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.24);
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    /* Main Workspace Container */
+    .app-main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 16px 16px calc(var(--nav-height) + 28px);
+      min-height: calc(100dvh - var(--header-height));
+    }
+
+    .page-view {
+      animation: pageEnter 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes pageEnter {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Search Bar */
+    .search-shell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 14px;
+      padding: 0 14px;
+      min-height: 46px;
+      margin-bottom: 16px;
+      transition: border-color 0.16s ease;
+    }
+
+    .search-shell:focus-within {
+      border-color: var(--accent-pink);
+    }
+
+    .search-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-size: 0.9375rem;
+      padding: 10px 10px;
+      color: var(--text-primary);
+    }
+
+    .search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    /* Hero Spotlight */
+    .hero-card {
+      position: relative;
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      margin-bottom: 20px;
+      display: grid;
+      grid-template-columns: 1fr;
+    }
+
+    .hero-media {
+      position: relative;
+      height: 360px;
+      overflow: hidden;
+    }
+
+    .hero-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+      display: block;
+    }
+
+    .hero-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(9,9,13,0.98) 4%, rgba(9,9,13,0.68) 46%, rgba(9,9,13,0.18) 100%);
+    }
+
+    .hero-content {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Category Tabs */
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 4px 2px 12px;
+      scrollbar-width: none;
+    }
+
+    .tabs-bar::-webkit-scrollbar { display: none; }
+
+    .cat-tab {
+      min-height: 40px;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .cat-tab:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .cat-tab.active {
+      background: var(--accent-gradient);
+      border-color: transparent;
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(236, 72, 153, 0.25);
+    }
+
+    /* Drama Poster Grid */
+    .drama-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .drama-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      width: 100%;
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+    }
+
+    .drama-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(236, 72, 153, 0.45);
+    }
+
+    .poster-frame {
+      position: relative;
+      aspect-ratio: 3 / 4;
+      width: 100%;
+      background: linear-gradient(155deg, #1b1626 0%, #101018 100%);
+      overflow: hidden;
+    }
+
+    .poster-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .drama-card:hover .poster-frame img {
+      transform: scale(1.04);
+    }
+
+    .poster-fallback {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+      gap: 8px;
+      background: radial-gradient(circle at top right, rgba(236, 72, 153, 0.22), transparent 60%),
+                  linear-gradient(160deg, #1a1829 0%, #0d0d14 100%);
+    }
+
+    .poster-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(9,9,13,0.9) 0%, rgba(9,9,13,0.2) 45%, transparent 100%);
+      pointer-events: none;
+    }
+
+    .poster-corner-mark {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: rgba(9, 9, 13, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
+
+    .poster-corner-mark.hot {
+      background: var(--accent-gradient);
+      border-color: transparent;
+    }
+
+    .poster-bottom-info {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: rgba(248, 250, 252, 0.9);
+      pointer-events: none;
+    }
+
+    .card-body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .card-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-meta {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Details Page */
+    .details-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    .details-poster-box {
+      position: relative;
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      border: 1px solid var(--border-hairline);
+      aspect-ratio: 3 / 4;
+      max-width: 340px;
+      width: 100%;
+      margin: 0 auto;
+      background: var(--bg-surface);
+    }
+
+    .details-poster-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .episode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .episode-btn {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 64px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+      text-align: left;
+    }
+
+    .episode-btn:hover {
+      border-color: var(--accent-pink);
+      background: var(--bg-elevated);
+    }
+
+    .episode-btn.active-ep {
+      border-color: var(--accent-pink);
+      background: rgba(236, 72, 153, 0.12);
+    }
+
+    /* Video Player Page */
+    .player-stage {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    .video-shell {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      aspect-ratio: 9 / 16;
+      background: #000000;
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      transition: aspect-ratio 0.2s ease, max-width 0.2s ease;
+    }
+
+    .video-shell.landscape {
+      max-width: 100%;
+      aspect-ratio: 16 / 9;
+    }
+
+    .video-shell video,
+    .video-shell iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: #000;
+    }
+
+    .video-shell video {
+      object-fit: contain;
+    }
+
+    .video-shell video.demo-cover {
+      object-fit: cover;
+    }
+
+    .video-overlay-msg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 24px;
+      text-align: center;
+      background: rgba(9, 9, 13, 0.86);
+      backdrop-filter: blur(8px);
+      z-index: 4;
+    }
+
+    .video-overlay-msg.hidden {
+      display: none;
+    }
+
+    .video-spinner {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 3px solid rgba(255, 255, 255, 0.16);
+      border-top-color: var(--accent-pink);
+      animation: spinLoader 0.8s linear infinite;
+    }
+
+    @keyframes spinLoader {
+      to { transform: rotate(360deg); }
+    }
+
+    .player-side-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-xl);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Surface Cards & Lists */
+    .surface-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: 11px;
+      padding: 11px 14px;
+      font-size: 0.9375rem;
+      color: var(--text-primary);
+      min-height: 44px;
+    }
+
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      border-color: var(--accent-pink);
+      outline: none;
+    }
+
+    .form-textarea {
+      min-height: 92px;
+      resize: vertical;
+    }
+
+    /* Bottom Navigation (Mobile-first sticky bar, <= 15% viewport height) */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 45;
+      height: var(--nav-height);
+      background: var(--bg-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 0 6px env(safe-area-inset-bottom);
+    }
+
+    .bottom-nav-btn {
+      flex: 1;
+      min-height: 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: var(--text-muted);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      position: relative;
+    }
+
+    .bottom-nav-btn.active {
+      color: #f472b6;
+    }
+
+    /* Modals & Toasts */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 460px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 24px 24px 0 0;
+      padding: 22px 20px 28px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      animation: sheetUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes sheetUp {
+      from { transform: translateY(24px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .toast-stack {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 95;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: calc(100% - 32px);
+      max-width: 420px;
+      pointer-events: none;
+    }
+
+    .toast-item {
+      pointer-events: auto;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      animation: pageEnter 0.18s ease;
+    }
+
+    .toast-item.success { border-color: rgba(16, 185, 129, 0.45); }
+    .toast-item.error { border-color: rgba(239, 68, 68, 0.5); }
+
+    /* Empty & Loading States */
+    .empty-state {
+      background: var(--bg-surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-xl);
+      padding: 40px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .skeleton-card {
+      aspect-ratio: 3 / 4;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(90deg, #12121a 25%, #1d1d29 50%, #12121a 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .hidden { display: none !important; }
+
+    /* Responsive Desktop Expansion */
+    @media (min-width: 640px) {
+      .drama-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+      }
+      .modal-backdrop {
+        align-items: center;
+        padding: 20px;
+      }
+      .modal-sheet {
+        border-radius: 22px;
+      }
+    }
+
+    @media (min-width: 900px) {
+      .desktop-nav {
+        display: flex;
+      }
+      .bottom-nav {
+        display: none;
+      }
+      .app-main {
+        padding: 24px 24px 48px;
+      }
+      .drama-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 20px;
+      }
+      .hero-card {
+        grid-template-columns: 1.35fr 1fr;
+        min-height: 360px;
+      }
+      .hero-media {
+        height: 100%;
+      }
+      .hero-scrim {
+        background: linear-gradient(to right, rgba(9,9,13,0.1) 50%, #12121a 100%);
+      }
+      .hero-content {
+        position: static;
+        justify-content: center;
+        padding: 32px;
+      }
+      .details-layout {
+        grid-template-columns: 320px 1fr;
+        align-items: start;
+      }
+      .details-poster-box {
+        margin: 0;
+      }
+      .player-stage {
+        grid-template-columns: 400px 1fr;
+        align-items: start;
+      }
+      .player-stage.landscape-stage {
+        grid-template-columns: minmax(0, 1.35fr) 1fr;
+      }
+    }
+
+    @media (min-width: 1180px) {
+      .drama-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 1. Splash Screen -->
+  <div id="splash-screen" role="status" aria-label="Loading DramaNitam">
+    <div class="splash-mark" aria-hidden="true">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="6 3 20 12 6 21 6 3" fill="white" />
+      </svg>
+    </div>
+    <div style="text-align:center;">
+      <h1 class="font-display" style="font-size:1.75rem;font-weight:800;">DramaNitam</h1>
+      <p style="font-size:0.875rem;color:var(--text-secondary);margin-top:2px;">Vertical Short Dramas</p>
+    </div>
+    <div class="splash-bar"><div class="splash-bar-fill"></div></div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- Sticky Top App Bar (3-zone contract) -->
+  <header class="app-header">
+    <div class="header-inner">
+      <button type="button" id="brand-home-btn" class="brand-wordmark">DramaNitam</button>
+
+      <nav class="desktop-nav" aria-label="Primary navigation">
+        <button type="button" class="desktop-nav-link active" data-nav="home">Home</button>
+        <button type="button" class="desktop-nav-link" data-nav="mylist">My List</button>
+        <button type="button" class="desktop-nav-link" data-nav="history">History</button>
+        <button type="button" class="desktop-nav-link hidden" id="desktop-admin-nav" data-nav="admin">Admin</button>
+      </nav>
+
+      <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
+        <button type="button" id="header-auth-btn" class="btn-primary" style="min-height:38px;padding:7px 16px;font-size:0.8125rem;">
+          Sign In
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main App Viewport -->
+  <main id="app-main" class="app-main">
+    <!-- Email Verification Notice Banner (shown only if email/pass user is unverified) -->
+    <div id="verify-banner" class="surface-card hidden" style="margin-bottom:16px;border-color:rgba(245,158,11,0.45);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+      <div>
+        <strong style="color:#fbbf24;font-size:0.9rem;">Verify your email address</strong>
+        <p style="font-size:0.8125rem;color:var(--text-secondary);margin-top:2px;">
+          Check your inbox to verify your email before saving lists or syncing profile data.
+        </p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" id="resend-verify-btn" class="btn-secondary" style="min-height:38px;padding:6px 12px;font-size:0.8125rem;">Resend Email</button>
+        <button type="button" id="refresh-verify-btn" class="btn-primary" style="min-height:38px;padding:6px 14px;font-size:0.8125rem;">I've Verified</button>
+      </div>
+    </div>
+
+    <!-- Dynamic Page Container -->
+    <div id="view-container"></div>
+  </main>
+
+  <!-- Mobile Sticky Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="Mobile navigation">
+    <button type="button" class="bottom-nav-btn active" data-nav="home">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Home</span>
+    </button>
+    <button type="button" class="bottom-nav-btn" data-nav="mylist">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+      <span>My List</span>
+    </button>
+    <button type="button" class="bottom-nav-btn" data-nav="history">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span>History</span>
+    </button>
+    <button type="button" class="bottom-nav-btn" data-nav="profile">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>Profile</span>
+    </button>
+    <button type="button" class="bottom-nav-btn hidden" id="mobile-admin-nav" data-nav="admin">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <span>Admin</span>
+    </button>
+  </nav>
+
+  <!-- Auth Modal -->
+  <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-sheet">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div>
+          <h2 id="auth-modal-title" class="font-display" style="font-size:1.35rem;font-weight:700;">Welcome to DramaNitam</h2>
+          <p style="font-size:0.8125rem;color:var(--text-secondary);">Sync My List and Watch History across devices</p>
+        </div>
+        <button type="button" id="close-auth-modal" class="icon-btn" aria-label="Close sign in dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <button type="button" id="google-signin-btn" class="btn-primary" style="width:100%;margin-bottom:14px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"/></svg>
+        Continue with Google
+      </button>
+
+      <div style="display:flex;align-items:center;gap:10px;margin:14px 0;">
+        <div style="flex:1;height:1px;background:var(--border-hairline);"></div>
+        <span style="font-size:0.75rem;color:var(--text-muted);">or with email</span>
+        <div style="flex:1;height:1px;background:var(--border-hairline);"></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--bg-canvas);padding:4px;border-radius:12px;margin-bottom:14px;border:1px solid var(--border-hairline);">
+        <button type="button" id="auth-mode-login" class="cat-tab active" style="border:none;min-height:38px;">Log In</button>
+        <button type="button" id="auth-mode-signup" class="cat-tab" style="border:none;min-height:38px;background:transparent;">Sign Up</button>
+      </div>
+
+      <form id="email-auth-form">
+        <div id="signup-name-wrap" class="form-field hidden">
+          <label class="form-label" for="auth-name">Display Name</label>
+          <input id="auth-name" class="form-input" type="text" placeholder="Your display name" maxlength="80" />
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="auth-email">Email</label>
+          <input id="auth-email" class="form-input" type="email" placeholder="you@example.com" required />
+        </div>
+        <div class="form-field">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <label class="form-label" for="auth-password">Password</label>
+            <button type="button" id="forgot-password-btn" style="font-size:0.78rem;color:#f472b6;font-weight:600;padding:2px 4px;">Forgot password?</button>
+          </div>
+          <input id="auth-password" class="form-input" type="password" placeholder="Minimum 6 characters" minlength="6" required />
+        </div>
+        <div id="auth-error-box" class="hidden" style="background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.35);color:#fca5a5;padding:10px 12px;border-radius:10px;font-size:0.8125rem;margin-bottom:12px;"></div>
+        <button type="submit" id="email-auth-submit" class="btn-secondary" style="width:100%;">Log In with Email</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- In-App Confirmation Modal (Replaces window.confirm/alert) -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-sheet" style="max-width:400px;">
+      <h3 id="confirm-title" class="font-display" style="font-size:1.2rem;font-weight:700;margin-bottom:8px;">Confirm Action</h3>
+      <p id="confirm-message" style="font-size:0.9rem;color:var(--text-secondary);margin-bottom:20px;"></p>
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button type="button" id="confirm-cancel-btn" class="btn-secondary">Cancel</button>
+        <button type="button" id="confirm-ok-btn" class="btn-danger" style="min-height:44px;padding:10px 18px;">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      updateProfile,
+      sendEmailVerification,
+      sendPasswordResetEmail,
+      signOut,
+      onAuthStateChanged,
+      reload
+    } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
+    import {
+      getFirestore,
+      collection,
+      doc,
+      getDoc,
+      getDocFromServer,
+      getDocs,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot,
+      query,
+      where,
+      writeBatch,
+      serverTimestamp
+    } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
+
+    // =========================================================================
+    // FIREBASE CONFIG SECTION — Paste your Firebase Web App credentials below
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyCrKEw6MzJu01b2_63rmlSGWzvZeF-FgMk",
+      authDomain: "dramanitam-92097.firebaseapp.com",
+      projectId: "dramanitam-92097",
+      storageBucket: "dramanitam-92097.firebasestorage.app",
+      messagingSenderId: "212260431886",
+      appId: "1:212260431886:web:a596c4346890773967b45f"
+    };
+
+    // Optional named Firestore database ID (leave empty for "(default)")
+    const firestoreDatabaseId = "";
+
+    // =========================================================================
+    // ADMIN ACCESS CONFIGURATION
+    // =========================================================================
+    const ADMIN_EMAIL = "perfectboyes806@gmail.com";
+
+    // Initialize Firebase App, Auth, and Firestore
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = firestoreDatabaseId
+      ? getFirestore(app, firestoreDatabaseId)
+      : getFirestore(app);
+
+    // =========================================================================
+    // STRUCTURED FIRESTORE ERROR HANDLING & CONNECTION VALIDATION
+    // =========================================================================
+    const OperationType = {
+      CREATE: 'create',
+      UPDATE: 'update',
+      DELETE: 'delete',
+      LIST: 'list',
+      GET: 'get',
+      WRITE: 'write'
+    };
+
+    function handleFirestoreError(error, operationType, path) {
+      const errInfo = {
+        error: error instanceof Error ? error.message : String(error),
+        authInfo: {
+          userId: auth.currentUser?.uid || null,
+          email: auth.currentUser?.email || null,
+          emailVerified: auth.currentUser?.emailVerified ?? null,
+          isAnonymous: auth.currentUser?.isAnonymous ?? null,
+          tenantId: auth.currentUser?.tenantId || null,
+          providerInfo: auth.currentUser?.providerData?.map((p) => ({
+            providerId: p.providerId,
+            email: p.email
+          })) || []
+        },
+        operationType,
+        path
+      };
+      console.error('Firestore Error:', JSON.stringify(errInfo));
+      throw new Error(JSON.stringify(errInfo));
+    }
+
+    async function testConnection() {
+      try {
+        await getDocFromServer(doc(db, 'test', 'connection'));
+      } catch (error) {
+        if (error instanceof Error && error.message.includes('the client is offline')) {
+          console.error('Please check your Firebase configuration.');
+          showToast('Offline or invalid Firebase config detected.', 'error');
+        }
+      }
+    }
+    testConnection();
+
+    // =========================================================================
+    // BUILT-IN PLACEHOLDER DEMO DATA (Used before Admin seeds Firestore, or merged)
+    // =========================================================================
+    const DEMO_DRAMAS = [
+      {
+        id: 'demo_midnight_heir',
+        title: "Midnight Heir's Secret",
+        description: "After losing everything on the night of her engagement, Elena discovers she is the sole heir to an empire—and the ruthless CEO standing in her way is her former bodyguard.",
+        genre: "CEO Romance",
+        category: "Popular",
+        posterUrl: "/src/assets/images/poster_midnight_heir_1796228318302.jpg",
+        views: 4820000,
+        isHot: true,
+        createdAtMs: Date.now() - 86400000 * 1
+      },
+      {
+        id: 'demo_crimson_blade',
+        title: "Shadow of the Crimson Blade",
+        description: "A retired martial arts master returns to the neon rooftops to dismantle an underground syndicate that framed his sworn brother ten years ago.",
+        genre: "Martial Action",
+        category: "Action",
+        posterUrl: "/src/assets/images/poster_crimson_blade_1796228317449.jpg",
+        views: 6150000,
+        isHot: true,
+        createdAtMs: Date.now() - 86400000 * 2
+      },
+      {
+        id: 'demo_velvet_contract',
+        title: "The Velvet Contract",
+        description: "One fake marriage contract to save her family's luxury hotel. Ninety days of strict rules—until a quiet confession changes every clause.",
+        genre: "Contract Love",
+        category: "Romance",
+        posterUrl: "/src/assets/images/poster_velvet_contract_1796228319166.jpg",
+        views: 3490000,
+        isHot: false,
+        createdAtMs: Date.now() - 86400000 * 3
+      },
+      {
+        id: 'demo_phantom_protocol',
+        title: "Phantom Protocol",
+        description: "When an encrypted drive goes missing in a rain-soaked metropolis, an undercover operative has 12 hours to clear her name before the city locks down.",
+        genre: "Espionage",
+        category: "New",
+        posterUrl: "/src/assets/images/poster_phantom_protocol_1796228318830.jpg",
+        views: 1920000,
+        isHot: true,
+        createdAtMs: Date.now() - 86400000 * 0.5
+      },
+      {
+        id: 'demo_second_chance',
+        title: "Before Midnight Again",
+        description: "Every sunset on the harbor terrace resets the clock to three years earlier—giving Maya one fragile chance to say what she left unspoken.",
+        genre: "Time-Loop Romance",
+        category: "Romance",
+        posterUrl: "/src/assets/images/poster_second_chance_1796228320192.jpg",
+        views: 2740000,
+        isHot: false,
+        createdAtMs: Date.now() - 86400000 * 4
+      },
+      {
+        id: 'demo_iron_syndicate',
+        title: "Iron Syndicate",
+        description: "One rogue investigator, one vintage black coupe, and a citywide conspiracy hidden beneath the downtown skyline.",
+        genre: "Crime Thriller",
+        category: "Ranking",
+        posterUrl: "/src/assets/images/poster_iron_syndicate_1796228322360.jpg",
+        views: 7890000,
+        isHot: true,
+        createdAtMs: Date.now() - 86400000 * 5
+      }
+    ];
+
+    const DEMO_EPISODES = [
+      // Midnight Heir
+      { id: 'demo_ep_mh_1', dramaId: 'demo_midnight_heir', episodeNumber: 1, episodeTitle: 'Rain on the Penthouse Glass', videoUrl: 'demo://midnight_heir/1', isFree: true },
+      { id: 'demo_ep_mh_2', dramaId: 'demo_midnight_heir', episodeNumber: 2, episodeTitle: 'The Unsealed Will', videoUrl: 'demo://midnight_heir/2', isFree: true },
+      { id: 'demo_ep_mh_3', dramaId: 'demo_midnight_heir', episodeNumber: 3, episodeTitle: 'Boardroom Ambush', videoUrl: 'demo://midnight_heir/3', isFree: true },
+      // Crimson Blade
+      { id: 'demo_ep_cb_1', dramaId: 'demo_crimson_blade', episodeNumber: 1, episodeTitle: 'Return to Sector Nine', videoUrl: 'demo://crimson_blade/1', isFree: true },
+      { id: 'demo_ep_cb_2', dramaId: 'demo_crimson_blade', episodeNumber: 2, episodeTitle: 'Embers on the Rooftop', videoUrl: 'demo://crimson_blade/2', isFree: true },
+      { id: 'demo_ep_cb_3', dramaId: 'demo_crimson_blade', episodeNumber: 3, episodeTitle: 'The Oath Unbroken', videoUrl: 'demo://crimson_blade/3', isFree: true },
+      // Velvet Contract
+      { id: 'demo_ep_vc_1', dramaId: 'demo_velvet_contract', episodeNumber: 1, episodeTitle: 'Clause Number Four', videoUrl: 'demo://velvet_contract/1', isFree: true },
+      { id: 'demo_ep_vc_2', dramaId: 'demo_velvet_contract', episodeNumber: 2, episodeTitle: 'Midnight Gala', videoUrl: 'demo://velvet_contract/2', isFree: true },
+      { id: 'demo_ep_vc_3', dramaId: 'demo_velvet_contract', episodeNumber: 3, episodeTitle: 'Signed in Ink', videoUrl: 'demo://velvet_contract/3', isFree: true },
+      // Phantom Protocol
+      { id: 'demo_ep_pp_1', dramaId: 'demo_phantom_protocol', episodeNumber: 1, episodeTitle: 'Dead Drop at Neon Alley', videoUrl: 'demo://phantom_protocol/1', isFree: true },
+      { id: 'demo_ep_pp_2', dramaId: 'demo_phantom_protocol', episodeNumber: 2, episodeTitle: 'Signal Lost', videoUrl: 'demo://phantom_protocol/2', isFree: true },
+      { id: 'demo_ep_pp_3', dramaId: 'demo_phantom_protocol', episodeNumber: 3, episodeTitle: 'Blackout Countdown', videoUrl: 'demo://phantom_protocol/3', isFree: true },
+      // Second Chance
+      { id: 'demo_ep_sc_1', dramaId: 'demo_second_chance', episodeNumber: 1, episodeTitle: 'Golden Hour Reset', videoUrl: 'demo://second_chance/1', isFree: true },
+      { id: 'demo_ep_sc_2', dramaId: 'demo_second_chance', episodeNumber: 2, episodeTitle: 'The Unsent Letter', videoUrl: 'demo://second_chance/2', isFree: true },
+      { id: 'demo_ep_sc_3', dramaId: 'demo_second_chance', episodeNumber: 3, episodeTitle: 'Harbor Lights', videoUrl: 'demo://second_chance/3', isFree: true },
+      // Iron Syndicate
+      { id: 'demo_ep_is_1', dramaId: 'demo_iron_syndicate', episodeNumber: 1, episodeTitle: 'Garage Level B3', videoUrl: 'demo://iron_syndicate/1', isFree: true },
+      { id: 'demo_ep_is_2', dramaId: 'demo_iron_syndicate', episodeNumber: 2, episodeTitle: 'Cold Ledger', videoUrl: 'demo://iron_syndicate/2', isFree: true },
+      { id: 'demo_ep_is_3', dramaId: 'demo_iron_syndicate', episodeNumber: 3, episodeTitle: 'Midnight Pursuit', videoUrl: 'demo://iron_syndicate/3', isFree: true }
+    ];
+
+    // =========================================================================
+    // APPLICATION STATE
+    // =========================================================================
+    const state = {
+      route: 'home', // 'home' | 'details' | 'player' | 'mylist' | 'history' | 'profile' | 'admin'
+      category: 'Popular',
+      searchQuery: '',
+      selectedDramaId: null,
+      selectedEpisodeId: null,
+      user: null,
+      userProfile: null,
+      firestoreDramas: [],
+      firestoreEpisodes: [],
+      dramasLoaded: false,
+      myList: [],
+      watchHistory: [],
+      authMode: 'login', // 'login' | 'signup'
+      adminSelectedDramaId: '',
+      editingDramaId: null,
+      editingEpisodeId: null,
+      demoStreamCancel: null,
+      hlsInstance: null,
+      activeEmbedUrl: null,
+      altEmbedUrl: null,
+      activeWebPlayerUrl: null,
+      embedMirrors: [],
+      embedMirrorIdx: 0,
+      playerAspect: 'auto', // 'auto' | 'portrait' | 'landscape'
+      playerAttachToken: 0,
+      mountedPlayerKey: null,
+      teraboxFiles: [],
+      teraboxActiveFid: ''
+    };
+
+    let unsubDramas = null;
+    let unsubEpisodes = null;
+    let unsubUserDoc = null;
+    let unsubMyList = null;
+    let unsubHistory = null;
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatViews(num) {
+      const n = Number(num) || 0;
+      if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`;
+      if (n >= 1000) return `${(n / 1000).toFixed(1)}K`;
+      return `${n}`;
+    }
+
+    function formatTimeAgo(ts) {
+      if (!ts) return 'Just now';
+      const date = typeof ts.toDate === 'function' ? ts.toDate() : new Date(ts);
+      const diffSec = Math.max(1, Math.floor((Date.now() - date.getTime()) / 1000));
+      if (diffSec < 60) return 'Just now';
+      if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+      if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+      return `${Math.floor(diffSec / 86400)}d ago`;
+    }
+
+    function isAdminUser() {
+      return Boolean(
+        state.user &&
+        state.user.email &&
+        state.user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()
+      );
+    }
+
+    function getActiveDramas() {
+      return state.firestoreDramas.length > 0 ? state.firestoreDramas : DEMO_DRAMAS;
+    }
+
+    function getEpisodesForDrama(dramaId) {
+      const source = state.firestoreDramas.length > 0 ? state.firestoreEpisodes : DEMO_EPISODES;
+      return source
+        .filter((ep) => ep.dramaId === dramaId)
+        .sort((a, b) => a.episodeNumber - b.episodeNumber);
+    }
+
+    function getEpisodeById(epId) {
+      const source = state.firestoreDramas.length > 0 ? state.firestoreEpisodes : DEMO_EPISODES;
+      return source.find((ep) => ep.id === epId) || null;
+    }
+
+    function getDramaById(dramaId) {
+      return getActiveDramas().find((d) => d.id === dramaId) || null;
+    }
+
+    function showToast(message, type = 'info') {
+      const stack = document.getElementById('toast-stack');
+      const el = document.createElement('div');
+      el.className = `toast-item ${type}`;
+      const iconColor = type === 'success' ? '#10b981' : type === 'error' ? '#ef4444' : '#ec4899';
+      el.innerHTML = `
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${iconColor}" stroke-width="2.2" style="flex-shrink:0;">
+          ${type === 'error'
+            ? '<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>'
+            : '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>'}
+        </svg>
+        <span>${esc(message)}</span>
+      `;
+      stack.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        setTimeout(() => el.remove(), 220);
+      }, 3200);
+    }
+
+    function openConfirmModal(title, message) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('confirm-modal');
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        modal.classList.remove('hidden');
+
+        const cancelBtn = document.getElementById('confirm-cancel-btn');
+        const okBtn = document.getElementById('confirm-ok-btn');
+
+        const cleanup = (result) => {
+          modal.classList.add('hidden');
+          cancelBtn.removeEventListener('click', onCancel);
+          okBtn.removeEventListener('click', onOk);
+          resolve(result);
+        };
+
+        const onCancel = () => cleanup(false);
+        const onOk = () => cleanup(true);
+        cancelBtn.addEventListener('click', onCancel);
+        okBtn.addEventListener('click', onOk);
+      });
+    }
+
+    function makeSafeId(prefix) {
+      const rand = Math.random().toString(36).slice(2, 8);
+      return `${prefix}_${Date.now()}_${rand}`.replace(/[^a-zA-Z0-9_\-]/g, '_');
+    }
+
+    function isSafeHttpUrl(url) {
+      if (typeof url !== 'string' || !url.trim()) return false;
+      try {
+        const parsed = new URL(url.trim());
+        return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+      } catch {
+        return false;
+      }
+    }
+
+    const TERABOX_DOMAIN_RE = /(^|\.)(terabox\.com|1024terabox\.com|1024tera\.com|dubox\.com|teraboxapp\.com|terabox\.app|teraboxlink\.com|terasharelink\.com|teraboxurl\.com|teraboxurl1\.com|freeterabox\.com|mirrobox\.com|nephobox\.com|4funbox\.com|momerybox\.com|tibibox\.com|teraboxshare\.com)$/i;
+
+    function normalizeVideoUrlInput(raw) {
+      const text = typeof raw === 'string' ? raw.trim() : '';
+      if (!text) return '';
+
+      let extracted = '';
+      const urlMatch = text.match(/https?:\/\/[^\s<>"'`]+/i);
+      if (urlMatch) {
+        extracted = urlMatch[0].replace(/[),.;!?]+$/, '');
+      } else {
+        const bareMatch = text.match(/(?:www\.)?(?:terabox\.com|1024terabox\.com|1024tera\.com|dubox\.com|teraboxapp\.com|terabox\.app|teraboxlink\.com|terasharelink\.com|teraboxurl\.com|teraboxurl1\.com|freeterabox\.com|mirrobox\.com|nephobox\.com|4funbox\.com|momerybox\.com|tibibox\.com|teraboxshare\.com)\/[^\s<>"'`]+/i);
+        if (bareMatch) {
+          extracted = `https://${bareMatch[0].replace(/[),.;!?]+$/, '')}`;
+        } else {
+          extracted = text;
+        }
+      }
+
+      try {
+        const parsed = new URL(extracted);
+        if (TERABOX_DOMAIN_RE.test(parsed.hostname) && !parsed.searchParams.get('pwd')) {
+          const pwdMatch = text.match(/(?:pwd|pass(?:word)?|code|pin|extract(?:\s*code)?)\s*[:=：]?\s*([A-Za-z0-9]{4,8})/i);
+          if (pwdMatch?.[1]) {
+            parsed.searchParams.set('pwd', pwdMatch[1]);
+            return parsed.toString();
+          }
+        }
+        return parsed.toString();
+      } catch {
+        return extracted;
+      }
+    }
+
+    function isTeraBoxUrl(url) {
+      const normalized = normalizeVideoUrlInput(url);
+      if (!isSafeHttpUrl(normalized)) return false;
+      try {
+        const parsed = new URL(normalized);
+        return TERABOX_DOMAIN_RE.test(parsed.hostname);
+      } catch {
+        return false;
+      }
+    }
+
+    function buildClientTeraBoxMirrors(url) {
+      try {
+        const normalized = normalizeVideoUrlInput(url);
+        const parsed = new URL(normalized);
+        const pathMatch = parsed.pathname.match(/\/s\/([A-Za-z0-9_-]+)/);
+        const querySurl = parsed.searchParams.get('surl')?.trim() || '';
+        const queryShort = parsed.searchParams.get('shorturl')?.trim() || '';
+        const pwd = parsed.searchParams.get('pwd')?.trim() || '';
+        const fid = (
+          parsed.searchParams.get('fid') ||
+          parsed.searchParams.get('fsid') ||
+          parsed.searchParams.get('fs_id') ||
+          ''
+        ).replace(/[^0-9]/g, '');
+        let rawKey = (pathMatch?.[1] || queryShort || querySurl).replace(/[^A-Za-z0-9_-]/g, '');
+        if (!rawKey) return { embedUrl: null, altEmbedUrl: null, webPlayerUrl: null };
+        if (rawKey.startsWith('1') && rawKey.length > 8) {
+          rawKey = rawKey.slice(1);
+        }
+        const host = parsed.hostname.toLowerCase().includes('terabox.com') && !parsed.hostname.toLowerCase().includes('1024terabox')
+          ? 'www.terabox.com'
+          : 'www.1024terabox.com';
+        const altHost = host === 'www.1024terabox.com' ? 'www.terabox.com' : 'www.1024terabox.com';
+        const extra = `${fid ? '&fid=' + encodeURIComponent(fid) : ''}${pwd ? '&pwd=' + encodeURIComponent(pwd) : ''}`;
+        return {
+          embedUrl: `https://${host}/sharing/embed?surl=${encodeURIComponent(rawKey)}&autoplay=true&resolution=720${extra}`,
+          altEmbedUrl: `https://${altHost}/sharing/embed?surl=${encodeURIComponent(rawKey)}&autoplay=true&resolution=720${extra}`,
+          webPlayerUrl: `https://${host}/sharing/link?surl=${encodeURIComponent(rawKey)}${pwd ? '&pwd=' + encodeURIComponent(pwd) : ''}`
+        };
+      } catch {
+        return { embedUrl: null, altEmbedUrl: null, webPlayerUrl: null };
+      }
+    }
+
+    // =========================================================================
+    // NAVIGATION & UI SYNC
+    // =========================================================================
+    function navigate(route, params = {}) {
+      stopDemoVideoLoop();
+      state.playerAttachToken += 1;
+      if (route !== 'player') {
+        state.mountedPlayerKey = null;
+      }
+      state.route = route;
+      if (params.dramaId !== undefined) state.selectedDramaId = params.dramaId;
+      if (params.episodeId !== undefined) state.selectedEpisodeId = params.episodeId;
+      updateNavIndicators();
+      renderCurrentView(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateNavIndicators() {
+      const navRoute = ['details', 'player'].includes(state.route) ? 'home' : state.route;
+      document.querySelectorAll('[data-nav]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.nav === navRoute);
+      });
+
+      const showAdmin = isAdminUser();
+      document.getElementById('desktop-admin-nav').classList.toggle('hidden', !showAdmin);
+      document.getElementById('mobile-admin-nav').classList.toggle('hidden', !showAdmin);
+
+      const authBtn = document.getElementById('header-auth-btn');
+      if (state.user) {
+        const label = state.userProfile?.name || state.user.displayName || state.user.email?.split('@')[0] || 'Account';
+        authBtn.textContent = label;
+        authBtn.className = 'btn-secondary';
+        authBtn.style.cssText = 'min-height:38px;padding:7px 14px;font-size:0.8125rem;max-width:150px;overflow:hidden;text-overflow:ellipsis;';
+      } else {
+        authBtn.textContent = 'Sign In';
+        authBtn.className = 'btn-primary';
+        authBtn.style.cssText = 'min-height:38px;padding:7px 16px;font-size:0.8125rem;';
+      }
+
+      const verifyBanner = document.getElementById('verify-banner');
+      if (state.user && !state.user.emailVerified) {
+        verifyBanner.classList.remove('hidden');
+      } else {
+        verifyBanner.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // AUTHENTICATION MODAL & FIREBASE AUTH
+    // =========================================================================
+    function openAuthModal(mode = 'login') {
+      state.authMode = mode;
+      syncAuthModalUI();
+      document.getElementById('auth-error-box').classList.add('hidden');
+      document.getElementById('auth-modal').classList.remove('hidden');
+    }
+
+    function closeAuthModal() {
+      document.getElementById('auth-modal').classList.add('hidden');
+    }
+
+    function syncAuthModalUI() {
+      const isSignup = state.authMode === 'signup';
+      document.getElementById('auth-mode-login').classList.toggle('active', !isSignup);
+      document.getElementById('auth-mode-login').style.background = !isSignup ? 'var(--accent-gradient)' : 'transparent';
+      document.getElementById('auth-mode-signup').classList.toggle('active', isSignup);
+      document.getElementById('auth-mode-signup').style.background = isSignup ? 'var(--accent-gradient)' : 'transparent';
+      document.getElementById('signup-name-wrap').classList.toggle('hidden', !isSignup);
+      document.getElementById('forgot-password-btn').classList.toggle('hidden', isSignup);
+      document.getElementById('email-auth-submit').textContent = isSignup ? 'Create Account' : 'Log In with Email';
+      document.getElementById('auth-error-box').classList.add('hidden');
+    }
+
+    function showAuthError(msg) {
+      const box = document.getElementById('auth-error-box');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    document.getElementById('header-auth-btn').addEventListener('click', () => {
+      if (state.user) navigate('profile');
+      else openAuthModal('login');
+    });
+
+    document.getElementById('close-auth-modal').addEventListener('click', closeAuthModal);
+    document.getElementById('auth-mode-login').addEventListener('click', () => { state.authMode = 'login'; syncAuthModalUI(); });
+    document.getElementById('auth-mode-signup').addEventListener('click', () => { state.authMode = 'signup'; syncAuthModalUI(); });
+
+    document.getElementById('google-signin-btn').addEventListener('click', async () => {
+      try {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(auth, provider);
+        closeAuthModal();
+        showToast('Signed in with Google', 'success');
+      } catch (err) {
+        showAuthError(err.message || 'Google sign-in failed.');
+      }
+    });
+
+    document.getElementById('email-auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const name = document.getElementById('auth-name').value.trim();
+      const submitBtn = document.getElementById('email-auth-submit');
+      submitBtn.disabled = true;
+      document.getElementById('auth-error-box').classList.add('hidden');
+
+      try {
+        if (state.authMode === 'signup') {
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          if (name) {
+            await updateProfile(cred.user, { displayName: name });
+          }
+          await sendEmailVerification(cred.user);
+          closeAuthModal();
+          showToast('Account created! Verification email sent.', 'success');
+        } else {
+          await signInWithEmailAndPassword(auth, email, password);
+          closeAuthModal();
+          showToast('Signed in successfully', 'success');
+        }
+      } catch (err) {
+        if (err.code === 'auth/operation-not-allowed') {
+          showAuthError('Email/Password sign-in is not enabled yet in Firebase Console (Authentication -> Sign-in method -> Email/Password).');
+        } else if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
+          showAuthError('Incorrect email or password, or this account does not exist yet in dramanitam-92097. Switch to the Sign Up tab to create your account first.');
+        } else if (err.code === 'auth/email-already-in-use') {
+          showAuthError('An account with this email already exists. Switch to Log In or click Forgot password?');
+        } else if (err.code === 'auth/weak-password') {
+          showAuthError('Password must be at least 6 characters long.');
+        } else {
+          showAuthError(err.message || 'Authentication failed.');
+        }
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    document.getElementById('forgot-password-btn').addEventListener('click', async () => {
+      const email = document.getElementById('auth-email').value.trim();
+      if (!email) {
+        showAuthError('Enter your email address above first, then click Forgot password.');
+        return;
+      }
+      try {
+        await sendPasswordResetEmail(auth, email);
+        document.getElementById('auth-error-box').classList.add('hidden');
+        showToast(`Password reset link sent to ${email}`, 'success');
+      } catch (err) {
+        showAuthError(err.message || 'Could not send password reset email.');
+      }
+    });
+
+    document.getElementById('resend-verify-btn').addEventListener('click', async () => {
+      if (!auth.currentUser) return;
+      try {
+        await sendEmailVerification(auth.currentUser);
+        showToast('Verification email resent!', 'success');
+      } catch (err) {
+        showToast(err.message || 'Could not resend email.', 'error');
+      }
+    });
+
+    document.getElementById('refresh-verify-btn').addEventListener('click', async () => {
+      if (!auth.currentUser) return;
+      try {
+        await reload(auth.currentUser);
+        state.user = auth.currentUser;
+        if (state.user.emailVerified) {
+          await auth.currentUser.getIdToken(true);
+          await ensureUserProfile(state.user);
+          updateNavIndicators();
+          renderCurrentView();
+          showToast('Email verified! Syncing your profile.', 'success');
+        } else {
+          showToast('Email not verified yet. Please check your inbox.', 'error');
+        }
+      } catch (err) {
+        showToast(err.message || 'Could not refresh verification status.', 'error');
+      }
+    });
+
+    // =========================================================================
+    // FIRESTORE REALTIME LISTENERS & CRUD
+    // =========================================================================
+    async function ensureFreshVerifiedToken(user) {
+      if (!user || !user.emailVerified) return false;
+      try {
+        const tokenResult = await user.getIdTokenResult();
+        if (!tokenResult?.claims?.email_verified) {
+          await user.getIdToken(true);
+        }
+        return true;
+      } catch (err) {
+        console.warn('Could not refresh Auth ID token:', err);
+        return false;
+      }
+    }
+
+    async function ensureUserProfile(user) {
+      if (!user || !user.emailVerified) return;
+      await ensureFreshVerifiedToken(user);
+      const ref = doc(db, 'users', user.uid);
+      let snap;
+      try {
+        snap = await getDoc(ref);
+      } catch (err) {
+        if (err?.code === 'permission-denied') {
+          showToast('Firestore permission denied. Publish firestore.rules in Firebase Console for dramanitam-92097.', 'error');
+        }
+        handleFirestoreError(err, OperationType.GET, `users/${user.uid}`);
+        return;
+      }
+      if (!snap.exists()) {
+        const defaultName = (user.displayName || user.email?.split('@')[0] || 'Viewer').trim().slice(0, 80) || 'Viewer';
+        const normalizedEmail = (user.email || '').trim().toLowerCase();
+        try {
+          await setDoc(ref, {
+            uid: user.uid,
+            name: defaultName,
+            email: normalizedEmail,
+            coins: 50,
+            membership: 'free',
+            createdAt: serverTimestamp()
+          });
+        } catch (err) {
+          if (err?.code === 'permission-denied') {
+            showToast('Firestore permission denied. Publish firestore.rules in Firebase Console for dramanitam-92097.', 'error');
+          }
+          handleFirestoreError(err, OperationType.CREATE, `users/${user.uid}`);
+        }
+      }
+    }
+
+    function attachCatalogListeners() {
+      if (unsubDramas) unsubDramas();
+      if (unsubEpisodes) unsubEpisodes();
+
+      unsubDramas = onSnapshot(collection(db, 'dramas'), (snap) => {
+        state.firestoreDramas = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        state.dramasLoaded = true;
+        renderCurrentViewIfSafe();
+      }, (err) => {
+        state.dramasLoaded = true;
+        console.error('Dramas listener error:', err);
+      });
+
+      unsubEpisodes = onSnapshot(collection(db, 'episodes'), (snap) => {
+        state.firestoreEpisodes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderCurrentViewIfSafe();
+      }, (err) => {
+        console.error('Episodes listener error:', err);
+      });
+    }
+
+    function detachUserListeners() {
+      if (unsubUserDoc) { unsubUserDoc(); unsubUserDoc = null; }
+      if (unsubMyList) { unsubMyList(); unsubMyList = null; }
+      if (unsubHistory) { unsubHistory(); unsubHistory = null; }
+      state.userProfile = null;
+      state.myList = [];
+      state.watchHistory = [];
+    }
+
+    function attachUserListeners(user) {
+      detachUserListeners();
+
+      unsubUserDoc = onSnapshot(doc(db, 'users', user.uid), (snap) => {
+        state.userProfile = snap.exists() ? snap.data() : null;
+        updateNavIndicators();
+        renderCurrentViewIfSafe();
+      }, (err) => {
+        handleFirestoreError(err, OperationType.GET, `users/${user.uid}`);
+      });
+
+      const myListQ = query(collection(db, 'myList'), where('userId', '==', user.uid));
+      unsubMyList = onSnapshot(myListQ, (snap) => {
+        state.myList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderCurrentViewIfSafe();
+      }, (err) => {
+        handleFirestoreError(err, OperationType.LIST, 'myList');
+      });
+
+      const historyQ = query(collection(db, 'watchHistory'), where('userId', '==', user.uid));
+      unsubHistory = onSnapshot(historyQ, (snap) => {
+        state.watchHistory = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => {
+            const ta = a.watchedAt?.toMillis?.() || 0;
+            const tb = b.watchedAt?.toMillis?.() || 0;
+            return tb - ta;
+          });
+        renderCurrentViewIfSafe();
+      }, (err) => {
+        handleFirestoreError(err, OperationType.LIST, 'watchHistory');
+      });
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      state.user = user;
+      if (user) {
+        if (user.emailVerified) {
+          await ensureUserProfile(user);
+        }
+        attachUserListeners(user);
+      } else {
+        detachUserListeners();
+      }
+      updateNavIndicators();
+      renderCurrentView();
+    });
+
+    attachCatalogListeners();
+
+    // =========================================================================
+    // USER ACTIONS (MY LIST, HISTORY, PROFILE)
+    // =========================================================================
+    function isInMyList(dramaId) {
+      return state.myList.some((m) => m.dramaId === dramaId);
+    }
+
+    async function toggleMyList(dramaId) {
+      if (!state.user) {
+        openAuthModal('login');
+        showToast('Please sign in to save dramas to My List');
+        return;
+      }
+      if (!state.user.emailVerified) {
+        showToast('Please verify your email first to save to My List', 'error');
+        return;
+      }
+      const entryId = `${state.user.uid}_${dramaId}`;
+      const ref = doc(db, 'myList', entryId);
+      const exists = isInMyList(dramaId);
+      try {
+        if (exists) {
+          await deleteDoc(ref);
+          showToast('Removed from My List');
+        } else {
+          await setDoc(ref, {
+            userId: state.user.uid,
+            dramaId,
+            createdAt: serverTimestamp()
+          });
+          showToast('Saved to My List', 'success');
+        }
+      } catch (err) {
+        handleFirestoreError(err, exists ? OperationType.DELETE : OperationType.CREATE, `myList/${entryId}`);
+      }
+    }
+
+    async function recordWatchHistory(dramaId, episodeId) {
+      if (!state.user || !state.user.emailVerified) return;
+      const historyId = `${state.user.uid}_${dramaId}`;
+      const ref = doc(db, 'watchHistory', historyId);
+      try {
+        const existingSnap = await getDoc(ref);
+        if (existingSnap.exists()) {
+          await updateDoc(ref, {
+            episodeId,
+            watchedAt: serverTimestamp()
+          });
+        } else {
+          await setDoc(ref, {
+            userId: state.user.uid,
+            dramaId,
+            episodeId,
+            watchedAt: serverTimestamp()
+          });
+        }
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, `watchHistory/${historyId}`);
+      }
+    }
+
+    // =========================================================================
+    // ADMIN FIRESTORE OPERATIONS
+    // =========================================================================
+    async function seedDemoCatalogToFirestore() {
+      if (!isAdminUser()) return;
+      try {
+        const batch = writeBatch(db);
+        for (const d of DEMO_DRAMAS) {
+          batch.set(doc(db, 'dramas', d.id), {
+            id: d.id,
+            title: d.title,
+            description: d.description,
+            genre: d.genre,
+            category: d.category,
+            posterUrl: d.posterUrl,
+            views: d.views,
+            isHot: d.isHot,
+            createdAt: serverTimestamp()
+          });
+        }
+        for (const ep of DEMO_EPISODES) {
+          batch.set(doc(db, 'episodes', ep.id), {
+            id: ep.id,
+            dramaId: ep.dramaId,
+            episodeNumber: ep.episodeNumber,
+            episodeTitle: ep.episodeTitle,
+            videoUrl: ep.videoUrl,
+            isFree: ep.isFree,
+            createdAt: serverTimestamp()
+          });
+        }
+        await batch.commit();
+        showToast('Demo dramas & episodes synced to Firestore!', 'success');
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, 'dramas/batch');
+      }
+    }
+
+    async function adminAddDrama(payload) {
+      const id = makeSafeId('drama');
+      try {
+        await setDoc(doc(db, 'dramas', id), {
+          id,
+          title: payload.title,
+          description: payload.description,
+          genre: payload.genre,
+          category: payload.category,
+          posterUrl: payload.posterUrl,
+          views: payload.views,
+          isHot: payload.isHot,
+          createdAt: serverTimestamp()
+        });
+        showToast(`Published "${payload.title}"`, 'success');
+        return id;
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, `dramas/${id}`);
+      }
+    }
+
+    async function adminUpdateDrama(dramaId, payload) {
+      try {
+        await updateDoc(doc(db, 'dramas', dramaId), {
+          title: payload.title,
+          description: payload.description,
+          genre: payload.genre,
+          category: payload.category,
+          posterUrl: payload.posterUrl,
+          views: payload.views,
+          isHot: payload.isHot
+        });
+        showToast(`Updated "${payload.title}"`, 'success');
+        return true;
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `dramas/${dramaId}`);
+      }
+    }
+
+    async function adminAddEpisode(payload) {
+      const id = makeSafeId('ep');
+      try {
+        await setDoc(doc(db, 'episodes', id), {
+          id,
+          dramaId: payload.dramaId,
+          episodeNumber: payload.episodeNumber,
+          episodeTitle: payload.episodeTitle,
+          videoUrl: payload.videoUrl,
+          isFree: payload.isFree,
+          createdAt: serverTimestamp()
+        });
+        showToast(`Added Episode ${payload.episodeNumber}`, 'success');
+        return id;
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, `episodes/${id}`);
+      }
+    }
+
+    async function adminUpdateEpisode(episodeId, payload) {
+      try {
+        await updateDoc(doc(db, 'episodes', episodeId), {
+          episodeNumber: payload.episodeNumber,
+          episodeTitle: payload.episodeTitle,
+          videoUrl: payload.videoUrl,
+          isFree: payload.isFree
+        });
+        showToast(`Updated Episode ${payload.episodeNumber}`, 'success');
+        return true;
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `episodes/${episodeId}`);
+      }
+    }
+
+    async function adminDeleteDrama(dramaId, title) {
+      const ok = await openConfirmModal('Delete Drama', `Delete "${title}" and all its episodes from Firestore?`);
+      if (!ok) return;
+      try {
+        const epsSnap = await getDocs(query(collection(db, 'episodes'), where('dramaId', '==', dramaId)));
+        const batch = writeBatch(db);
+        epsSnap.forEach((d) => batch.delete(d.ref));
+        batch.delete(doc(db, 'dramas', dramaId));
+        await batch.commit();
+        showToast(`Deleted "${title}"`, 'success');
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, `dramas/${dramaId}`);
+      }
+    }
+
+    async function adminDeleteEpisode(episodeId, title) {
+      const ok = await openConfirmModal('Delete Episode', `Delete Episode "${title}" from Firestore?`);
+      if (!ok) return;
+      try {
+        await deleteDoc(doc(db, 'episodes', episodeId));
+        showToast('Episode deleted', 'success');
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, `episodes/${episodeId}`);
+      }
+    }
+
+    // =========================================================================
+    // DEMO VIDEO CANVAS STREAM FOR PLACEHOLDER `demo://` EPISODES
+    // =========================================================================
+    function stopDemoVideoLoop() {
+      if (state.demoStreamCancel) {
+        state.demoStreamCancel();
+        state.demoStreamCancel = null;
+      }
+      if (state.hlsInstance) {
+        try {
+          state.hlsInstance.destroy();
+        } catch {
+          // ignore
+        }
+        state.hlsInstance = null;
+      }
+    }
+
+    function setVideoOverlay(message, showSpinner = false) {
+      const overlay = document.getElementById('video-overlay-msg');
+      if (!overlay) return;
+      if (!message) {
+        overlay.classList.add('hidden');
+        overlay.innerHTML = '';
+        return;
+      }
+      overlay.classList.remove('hidden');
+      overlay.innerHTML = `
+        ${showSpinner ? '<div class="video-spinner"></div>' : ''}
+        <div style="font-size:0.9rem;color:#fff;font-weight:600;max-width:290px;">${esc(message)}</div>
+        ${!showSpinner ? `
+          <button type="button" id="overlay-retry-stream-btn" class="btn-secondary" style="min-height:38px;padding:6px 16px;font-size:0.8rem;">
+            Retry Stream
+          </button>
+        ` : ''}
+      `;
+      document.getElementById('overlay-retry-stream-btn')?.addEventListener('click', () => {
+        const drama = getDramaById(state.selectedDramaId);
+        const ep = getEpisodeById(state.selectedEpisodeId);
+        if (drama && ep) {
+          attachPlayableVideo(drama, ep, true, state.teraboxActiveFid || '', false);
+        }
+      });
+    }
+
+    function attachHlsStream(videoEl, hlsUrl, token, fallbackEmbedUrl = null, onFatalRecover = null) {
+      if (window.Hls && window.Hls.isSupported()) {
+        const hls = new window.Hls({ enableWorker: true });
+        state.hlsInstance = hls;
+        hls.loadSource(hlsUrl);
+        hls.attachMedia(videoEl);
+        hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+          if (token !== state.playerAttachToken) return;
+          setVideoOverlay(null);
+          videoEl.play().catch(() => {});
+        });
+        hls.on(window.Hls.Events.ERROR, (_event, data) => {
+          if (token !== state.playerAttachToken) return;
+          if (data?.fatal) {
+            if (typeof onFatalRecover === 'function' && onFatalRecover()) {
+              return;
+            }
+            if (fallbackEmbedUrl && isSafeHttpUrl(fallbackEmbedUrl)) {
+              mountEmbedIframe(fallbackEmbedUrl);
+            } else {
+              setVideoOverlay('Unable to play HD stream right now. Tap Retry Stream to reload.', false);
+            }
+          }
+        });
+        return;
+      }
+
+      if (videoEl.canPlayType('application/vnd.apple.mpegurl')) {
+        videoEl.src = hlsUrl;
+        videoEl.onerror = () => {
+          if (token !== state.playerAttachToken) return;
+          if (typeof onFatalRecover === 'function' && onFatalRecover()) {
+            return;
+          }
+          if (fallbackEmbedUrl && isSafeHttpUrl(fallbackEmbedUrl)) {
+            mountEmbedIframe(fallbackEmbedUrl);
+          } else {
+            setVideoOverlay('Unable to play HD stream right now. Tap Retry Stream to reload.', false);
+          }
+        };
+        videoEl.load();
+        videoEl.play().catch(() => {});
+        return;
+      }
+
+      if (fallbackEmbedUrl && isSafeHttpUrl(fallbackEmbedUrl)) {
+        mountEmbedIframe(fallbackEmbedUrl);
+      } else {
+        setVideoOverlay('This browser cannot play HLS video streams directly.', false);
+      }
+    }
+
+    function applyPlayerAspect(mode) {
+      const shell = document.getElementById('video-shell');
+      const stage = document.querySelector('.player-stage');
+      const aspectBtn = document.getElementById('player-aspect-btn');
+      const isLandscape = mode === 'landscape';
+      if (shell) shell.classList.toggle('landscape', isLandscape);
+      if (stage) stage.classList.toggle('landscape-stage', isLandscape);
+      if (aspectBtn) aspectBtn.textContent = isLandscape ? '16:9 Wide' : '9:16 Tall';
+    }
+
+    function configureTeraBoxMirrors(payload, fallbackMirrors) {
+      const candidates = [
+        payload?.embedUrl,
+        payload?.altEmbedUrl,
+        payload?.webPlayerUrl,
+        fallbackMirrors?.embedUrl,
+        fallbackMirrors?.altEmbedUrl,
+        fallbackMirrors?.webPlayerUrl
+      ].filter((u, idx, arr) => isSafeHttpUrl(u) && arr.indexOf(u) === idx);
+      state.embedMirrors = candidates;
+      state.embedMirrorIdx = 0;
+      state.activeEmbedUrl = candidates[0] || null;
+      state.altEmbedUrl = candidates[1] || null;
+      state.activeWebPlayerUrl = payload?.webPlayerUrl || fallbackMirrors?.webPlayerUrl || null;
+    }
+
+    function formatFileSize(bytes) {
+      const n = Number(bytes) || 0;
+      if (n <= 0) return '';
+      if (n >= 1024 * 1024 * 1024) return `${(n / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+      if (n >= 1024 * 1024) return `${Math.round(n / (1024 * 1024))} MB`;
+      return `${Math.max(1, Math.round(n / 1024))} KB`;
+    }
+
+    function renderTeraBoxFilesPanel(drama, ep) {
+      const container = document.getElementById('terabox-files-panel');
+      if (!container) return;
+      const files = Array.isArray(state.teraboxFiles) ? state.teraboxFiles : [];
+      if (files.length <= 1) {
+        container.innerHTML = '';
+        return;
+      }
+
+      container.innerHTML = `
+        <div style="border-top:1px solid var(--border-hairline);padding-top:12px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <span class="font-display" style="font-size:0.9rem;font-weight:700;">Videos in this Link (${files.length})</span>
+            <span style="font-size:0.75rem;color:var(--text-muted);">Auto-plays all parts</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;max-height:190px;overflow-y:auto;">
+            ${files.map((file, idx) => {
+              const isActive = file.fsId === state.teraboxActiveFid;
+              const sizeLabel = formatFileSize(file.size);
+              return `
+                <button type="button" class="episode-btn ${isActive ? 'active-ep' : ''}" data-tb-fid="${esc(file.fsId)}" style="width:100%;padding:8px 10px;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;">
+                    <span style="font-size:0.8rem;font-weight:${isActive ? '700' : '500'};text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                      Part ${idx + 1}: ${esc(file.filename || 'Video')}
+                    </span>
+                    <span class="tabular-nums" style="font-size:0.72rem;color:${isActive ? '#f472b6' : 'var(--text-muted)'};flex-shrink:0;">
+                      ${isActive ? 'Playing' : (sizeLabel || 'Play')}
+                    </span>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      container.querySelectorAll('[data-tb-fid]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextFid = btn.getAttribute('data-tb-fid') || '';
+          if (nextFid) {
+            attachPlayableVideo(drama, ep, true, nextFid, false);
+          }
+        });
+      });
+    }
+
+    function mountEmbedIframe(embedUrl) {
+      const shell = document.getElementById('video-shell');
+      const videoEl = document.getElementById('drama-video-player');
+      const speedEl = document.getElementById('player-speed-select');
+      const existingFrame = document.getElementById('terabox-embed-frame');
+      if (!shell || !isSafeHttpUrl(embedUrl)) return;
+
+      if (videoEl) {
+        videoEl.pause();
+        videoEl.removeAttribute('src');
+        videoEl.srcObject = null;
+        videoEl.classList.remove('demo-cover');
+        videoEl.classList.add('hidden');
+      }
+      if (speedEl) speedEl.classList.add('hidden');
+      setVideoOverlay(null);
+
+      if (state.playerAspect === 'auto') {
+        applyPlayerAspect(embedUrl.includes('/sharing/link') ? 'landscape' : 'portrait');
+      } else {
+        applyPlayerAspect(state.playerAspect);
+      }
+
+      if (existingFrame) existingFrame.remove();
+
+      const iframe = document.createElement('iframe');
+      iframe.id = 'terabox-embed-frame';
+      iframe.src = embedUrl;
+      iframe.title = 'TeraBox Video Player';
+      iframe.setAttribute('allow', 'autoplay; fullscreen; encrypted-media; picture-in-picture');
+      iframe.setAttribute('allowfullscreen', 'true');
+      shell.appendChild(iframe);
+    }
+
+    async function attachPlayableVideo(drama, ep, forceReload = false, explicitFid = '', retried = false) {
+      const shell = document.getElementById('video-shell');
+      const videoEl = document.getElementById('drama-video-player');
+      const speedEl = document.getElementById('player-speed-select');
+      if (!shell || !videoEl) return;
+
+      const playerKey = `${drama.id}::${ep.id}`;
+      if (!forceReload && !explicitFid && state.mountedPlayerKey === playerKey) {
+        return;
+      }
+      state.mountedPlayerKey = playerKey;
+
+      stopDemoVideoLoop();
+      const token = ++state.playerAttachToken;
+
+      const oldFrame = document.getElementById('terabox-embed-frame');
+      if (oldFrame) oldFrame.remove();
+      videoEl.classList.remove('hidden', 'demo-cover');
+      videoEl.onloadedmetadata = null;
+      videoEl.onerror = null;
+      videoEl.onended = null;
+      if (speedEl) speedEl.classList.remove('hidden');
+      if (state.playerAspect !== 'auto') {
+        applyPlayerAspect(state.playerAspect);
+      } else {
+        applyPlayerAspect('portrait');
+      }
+
+      const rawUrl = normalizeVideoUrlInput(ep.videoUrl || '');
+      const episodes = getEpisodesForDrama(drama.id);
+      const epIndex = episodes.findIndex((item) => item.id === ep.id);
+      const nextEp = epIndex >= 0 && epIndex < episodes.length - 1 ? episodes[epIndex + 1] : null;
+
+      const handleVideoEnded = () => {
+        if (token !== state.playerAttachToken) return;
+        const files = Array.isArray(state.teraboxFiles) ? state.teraboxFiles : [];
+        if (files.length > 1 && state.teraboxActiveFid) {
+          const curIdx = files.findIndex((f) => f.fsId === state.teraboxActiveFid);
+          if (curIdx >= 0 && curIdx + 1 < files.length) {
+            const nextFile = files[curIdx + 1];
+            showToast(`Playing next part (${curIdx + 2}/${files.length}): ${nextFile.filename || 'Video'}`);
+            attachPlayableVideo(drama, ep, true, nextFile.fsId, false);
+            return;
+          }
+        }
+        if (nextEp) {
+          showToast(`Playing Episode ${nextEp.episodeNumber}: ${nextEp.episodeTitle}`);
+          state.selectedEpisodeId = nextEp.id;
+          renderCurrentView(true);
+        }
+      };
+
+      if (isTeraBoxUrl(rawUrl)) {
+        setVideoOverlay('Loading full video...', true);
+        if (!explicitFid) {
+          state.teraboxFiles = [];
+          state.teraboxActiveFid = '';
+          renderTeraBoxFilesPanel(drama, ep);
+        }
+        const fallbackMirrors = buildClientTeraBoxMirrors(rawUrl);
+
+        try {
+          const fidParam = explicitFid ? `&fid=${encodeURIComponent(explicitFid)}` : '';
+          const res = await fetch(`/api/terabox/resolve?url=${encodeURIComponent(rawUrl)}${fidParam}`, { cache: 'no-store' });
+          if (token !== state.playerAttachToken) return;
+
+          const payload = await res.json();
+          if (token !== state.playerAttachToken) return;
+
+          state.teraboxFiles = Array.isArray(payload.files) ? payload.files : [];
+          state.teraboxActiveFid = payload.activeFid || explicitFid || state.teraboxFiles[0]?.fsId || '';
+          renderTeraBoxFilesPanel(drama, ep);
+          configureTeraBoxMirrors(payload, fallbackMirrors);
+
+          const syncVideoDimensions = () => {
+            if (token !== state.playerAttachToken) return;
+            if (state.playerAspect === 'auto' && videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
+              applyPlayerAspect(videoEl.videoWidth > videoEl.videoHeight * 1.1 ? 'landscape' : 'portrait');
+            }
+          };
+
+          const tryRecoverOnce = () => {
+            if (retried) return false;
+            attachPlayableVideo(drama, ep, true, state.teraboxActiveFid || explicitFid, true);
+            return true;
+          };
+
+          if (payload.ok && payload.mode === 'stream' && payload.streamUrl) {
+            setVideoOverlay(null);
+            videoEl.srcObject = null;
+            videoEl.src = payload.streamUrl;
+            videoEl.onloadedmetadata = syncVideoDimensions;
+            videoEl.onended = handleVideoEnded;
+            videoEl.onerror = () => {
+              if (token !== state.playerAttachToken) return;
+              if (tryRecoverOnce()) return;
+              const embedTarget = state.activeEmbedUrl || fallbackMirrors.embedUrl;
+              if (embedTarget && isSafeHttpUrl(embedTarget)) {
+                mountEmbedIframe(embedTarget);
+              } else {
+                setVideoOverlay('Video stream interrupted. Tap Retry Stream to reconnect.', false);
+              }
+            };
+            videoEl.load();
+            videoEl.play().catch(() => {});
+            return;
+          }
+
+          if (payload.ok && payload.mode === 'hls' && payload.hlsUrl) {
+            videoEl.onloadedmetadata = syncVideoDimensions;
+            videoEl.onended = handleVideoEnded;
+            attachHlsStream(videoEl, payload.hlsUrl, token, state.activeEmbedUrl || fallbackMirrors.embedUrl, tryRecoverOnce);
+            return;
+          }
+
+          if (payload.ok && state.activeEmbedUrl && isSafeHttpUrl(state.activeEmbedUrl)) {
+            mountEmbedIframe(state.activeEmbedUrl);
+            return;
+          }
+
+          throw new Error(payload.error || 'Unable to resolve video link.');
+        } catch (err) {
+          if (token !== state.playerAttachToken) return;
+          configureTeraBoxMirrors(null, fallbackMirrors);
+          if (state.activeEmbedUrl && isSafeHttpUrl(state.activeEmbedUrl)) {
+            mountEmbedIframe(state.activeEmbedUrl);
+            return;
+          }
+          setVideoOverlay(
+            err instanceof Error ? err.message : 'Unable to stream this episode.',
+            false
+          );
+          return;
+        }
+      }
+
+      state.teraboxFiles = [];
+      state.teraboxActiveFid = '';
+      renderTeraBoxFilesPanel(drama, ep);
+
+      if (!rawUrl.startsWith('demo://')) {
+        if (!isSafeHttpUrl(rawUrl)) {
+          setVideoOverlay('Invalid video URL format. Update this episode with a valid video link.', false);
+          return;
+        }
+        setVideoOverlay(null);
+        videoEl.srcObject = null;
+        videoEl.src = rawUrl;
+        videoEl.onloadedmetadata = () => {
+          if (token !== state.playerAttachToken) return;
+          if (state.playerAspect === 'auto' && videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
+            applyPlayerAspect(videoEl.videoWidth > videoEl.videoHeight * 1.1 ? 'landscape' : 'portrait');
+          }
+        };
+        videoEl.onerror = () => {
+          if (token !== state.playerAttachToken) return;
+          setVideoOverlay('Video failed to load. Check the URL or network connection.', false);
+        };
+        videoEl.load();
+        videoEl.play().catch(() => {});
+        return;
+      }
+
+      setVideoOverlay(null);
+      videoEl.classList.add('demo-cover');
+
+      // Render an authentic vertical 9:16 animated drama preview directly into HTML5 <video>
+      const canvas = document.createElement('canvas');
+      canvas.width = 540;
+      canvas.height = 960;
+      const ctx = canvas.getContext('2d');
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.src = drama.posterUrl;
+
+      let rafId = null;
+      let stopped = false;
+      const startTime = performance.now();
+      const lines = [
+        `"You thought I wouldn't return before midnight?"`,
+        `"This contract ends tonight. Every secret comes out."`,
+        `"Stay right there—Episode ${ep.episodeNumber} is only the beginning."`
+      ];
+
+      function drawFrame(now) {
+        if (stopped) return;
+        const elapsed = (now - startTime) / 1000;
+        const zoom = 1 + 0.06 * Math.sin(elapsed * 0.45);
+        ctx.fillStyle = '#09090d';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        if (img.complete && img.naturalWidth > 0) {
+          const w = canvas.width * zoom;
+          const h = canvas.height * zoom;
+          const x = (canvas.width - w) / 2;
+          const y = (canvas.height - h) / 2;
+          ctx.drawImage(img, x, y, w, h);
+        } else {
+          const grad = ctx.createLinearGradient(0, 0, 540, 960);
+          grad.addColorStop(0, '#27122f');
+          grad.addColorStop(1, '#09090d');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 540, 960);
+        }
+
+        const scrim = ctx.createLinearGradient(0, 420, 0, 960);
+        scrim.addColorStop(0, 'rgba(9,9,13,0)');
+        scrim.addColorStop(0.55, 'rgba(9,9,13,0.65)');
+        scrim.addColorStop(1, 'rgba(9,9,13,0.95)');
+        ctx.fillStyle = scrim;
+        ctx.fillRect(0, 0, 540, 960);
+
+        // Subtle scene header
+        ctx.fillStyle = 'rgba(255,255,255,0.86)';
+        ctx.font = '600 18px "Outfit", sans-serif';
+        ctx.fillText(`EPISODE ${ep.episodeNumber}  ·  ${drama.title.toUpperCase()}`, 28, 56);
+
+        // Animated dialogue subtitle
+        const lineIdx = Math.floor(elapsed / 4) % lines.length;
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '600 22px "Plus Jakarta Sans", sans-serif';
+        wrapCanvasText(ctx, lines[lineIdx], 28, 790, 484, 30);
+
+        // Episode title caption
+        ctx.fillStyle = '#f472b6';
+        ctx.font = '700 16px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(ep.episodeTitle, 28, 880);
+
+        rafId = requestAnimationFrame(drawFrame);
+      }
+
+      rafId = requestAnimationFrame(drawFrame);
+
+      if (typeof canvas.captureStream === 'function') {
+        const stream = canvas.captureStream(24);
+        videoEl.src = '';
+        videoEl.srcObject = stream;
+        videoEl.muted = true;
+        videoEl.play().catch(() => {});
+      }
+
+      state.demoStreamCancel = () => {
+        stopped = true;
+        if (rafId) cancelAnimationFrame(rafId);
+        if (videoEl.srcObject) {
+          videoEl.srcObject.getTracks().forEach((t) => t.stop());
+          videoEl.srcObject = null;
+        }
+      };
+    }
+
+    function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+      const words = text.split(' ');
+      let line = '';
+      let cy = y;
+      for (let i = 0; i < words.length; i++) {
+        const testLine = line + words[i] + ' ';
+        if (ctx.measureText(testLine).width > maxWidth && i > 0) {
+          ctx.fillText(line.trim(), x, cy);
+          line = words[i] + ' ';
+          cy += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      ctx.fillText(line.trim(), x, cy);
+    }
+
+    // =========================================================================
+    // VIEW RENDERERS
+    // =========================================================================
+    function renderPosterCard(drama, rankNumber = null) {
+      const epsCount = getEpisodesForDrama(drama.id).length;
+      const cornerLabel = rankNumber !== null
+        ? `#${String(rankNumber).padStart(2, '0')}`
+        : (drama.isHot ? 'HOT' : drama.category);
+      const cornerClass = (drama.isHot && rankNumber === null) ? 'poster-corner-mark hot' : 'poster-corner-mark';
+
+      return `
+        <button type="button" class="drama-card" data-open-drama="${esc(drama.id)}">
+          <div class="poster-frame">
+            <img src="${esc(drama.posterUrl)}" alt="${esc(drama.title)}" referrerpolicy="no-referrer"
+              onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+            <div class="poster-fallback hidden">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f472b6" stroke-width="2"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+              <strong class="font-display" style="font-size:0.95rem;color:#fff;">${esc(drama.title)}</strong>
+              <span style="font-size:0.75rem;color:var(--text-secondary);">${esc(drama.genre)}</span>
+            </div>
+            <div class="poster-scrim"></div>
+            <span class="${cornerClass}">${esc(cornerLabel)}</span>
+            <div class="poster-bottom-info tabular-nums">
+              <span>${formatViews(drama.views)} views</span>
+              <span>${epsCount} eps</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="card-title">${esc(drama.title)}</div>
+            <div class="card-meta">${esc(drama.genre)} · ${esc(drama.category)}</div>
+          </div>
+        </button>
+      `;
+    }
+
+    function renderHomeView() {
+      const dramas = getActiveDramas();
+      const categories = ['Popular', 'New', 'Ranking', 'Romance', 'Action'];
+
+      if (!state.dramasLoaded && dramas.length === 0) {
+        return `
+          <div class="drama-grid">
+            ${Array.from({ length: 6 }).map(() => '<div class="skeleton-card"></div>').join('')}
+          </div>
+        `;
+      }
+
+      const hero = dramas.find((d) => d.isHot) || dramas[0];
+
+      // Filter & sort by active category and search query
+      let list = [...dramas];
+      const q = state.searchQuery.trim().toLowerCase();
+      if (q) {
+        list = list.filter((d) =>
+          d.title.toLowerCase().includes(q) ||
+          d.genre.toLowerCase().includes(q) ||
+          d.category.toLowerCase().includes(q)
+        );
+      } else {
+        if (state.category === 'Popular') {
+          list.sort((a, b) => (Number(b.isHot) - Number(a.isHot)) || (b.views - a.views));
+        } else if (state.category === 'New') {
+          list.sort((a, b) => {
+            const ta = a.createdAt?.toMillis?.() || a.createdAtMs || 0;
+            const tb = b.createdAt?.toMillis?.() || b.createdAtMs || 0;
+            return tb - ta;
+          });
+        } else if (state.category === 'Ranking') {
+          list.sort((a, b) => (b.views || 0) - (a.views || 0));
+        } else {
+          list = list.filter((d) =>
+            d.category.toLowerCase() === state.category.toLowerCase() ||
+            d.genre.toLowerCase().includes(state.category.toLowerCase())
+          );
+        }
+      }
+
+      const heroSaved = hero ? isInMyList(hero.id) : false;
+
+      return `
+        <section class="page-view">
+          <!-- Search Bar -->
+          <div class="search-shell">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2" style="flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="home-search-input" class="search-input" type="search" value="${esc(state.searchQuery)}" placeholder="Search short dramas by title or genre..." aria-label="Search drama by title" />
+            ${state.searchQuery ? `<button type="button" id="clear-search-btn" class="icon-btn" style="min-width:34px;min-height:34px;border:none;background:transparent;" aria-label="Clear search">✕</button>` : ''}
+          </div>
+
+          <!-- Featured Hero Spotlight (hidden while searching) -->
+          ${!q && hero ? `
+            <div class="hero-card">
+              <div class="hero-media">
+                <img src="${esc(hero.posterUrl)}" alt="${esc(hero.title)}" referrerpolicy="no-referrer" />
+                <div class="hero-scrim"></div>
+              </div>
+              <div class="hero-content">
+                <div style="font-size:0.8125rem;color:#f472b6;font-weight:600;">
+                  Featured Series · ${esc(hero.genre)} · ${formatViews(hero.views)} views
+                </div>
+                <h2 class="font-display" style="font-size:clamp(1.6rem, 3vw, 2.35rem);font-weight:800;line-height:1.12;">
+                  ${esc(hero.title)}
+                </h2>
+                <p style="font-size:0.9rem;color:var(--text-secondary);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:52ch;">
+                  ${esc(hero.description)}
+                </p>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;">
+                  <button type="button" class="btn-primary" data-play-first="${esc(hero.id)}">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                    Watch Now
+                  </button>
+                  <button type="button" class="btn-secondary" data-toggle-list="${esc(hero.id)}">
+                    ${heroSaved ? 'Saved in My List' : '+ My List'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Category Filter Tabs -->
+          <div class="tabs-bar" role="tablist" aria-label="Drama categories">
+            ${categories.map((cat) => `
+              <button type="button" role="tab" aria-selected="${state.category === cat}" class="cat-tab ${state.category === cat && !q ? 'active' : ''}" data-category="${cat}">
+                ${cat}
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Results Heading -->
+          <div style="display:flex;align-items:center;justify-content:space-between;margin:6px 0 14px;">
+            <h2 class="font-display" style="font-size:1.15rem;font-weight:700;">
+              ${q ? `Search results for "${esc(state.searchQuery)}"` : `${esc(state.category)} Dramas`}
+            </h2>
+            <span class="tabular-nums" style="font-size:0.8125rem;color:var(--text-secondary);">${list.length} titles</span>
+          </div>
+
+          ${list.length > 0 ? `
+            <div class="drama-grid">
+              ${list.map((d, idx) => renderPosterCard(d, state.category === 'Ranking' && !q ? idx + 1 : null)).join('')}
+            </div>
+          ` : `
+            <div class="empty-state">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <h3 class="font-display" style="font-size:1.1rem;font-weight:700;">No matching dramas found</h3>
+              <p style="font-size:0.875rem;color:var(--text-secondary);max-width:320px;">Try searching another title or switch back to Popular dramas.</p>
+              <button type="button" id="reset-filter-btn" class="btn-secondary">Reset Filters</button>
+            </div>
+          `}
+        </section>
+      `;
+    }
+
+    function renderDetailsView() {
+      const drama = getDramaById(state.selectedDramaId);
+      if (!drama) {
+        return `
+          <div class="empty-state">
+            <h3 class="font-display">Drama not found</h3>
+            <button type="button" class="btn-primary" data-nav="home">Back to Home</button>
+          </div>
+        `;
+      }
+      const episodes = getEpisodesForDrama(drama.id);
+      const saved = isInMyList(drama.id);
+      const historyItem = state.watchHistory.find((h) => h.dramaId === drama.id);
+      const resumeEp = historyItem ? episodes.find((e) => e.id === historyItem.episodeId) : null;
+      const primaryEp = resumeEp || episodes[0];
+
+      return `
+        <section class="page-view">
+          <div style="margin-bottom:16px;">
+            <button type="button" class="btn-secondary" data-nav="home" style="min-height:40px;padding:6px 14px;">
+              ← Back to Browse
+            </button>
+          </div>
+
+          <div class="details-layout">
+            <div class="details-poster-box">
+              <img src="${esc(drama.posterUrl)}" alt="${esc(drama.title)}" referrerpolicy="no-referrer"
+                onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+              <div class="poster-fallback hidden">
+                <strong class="font-display" style="font-size:1.1rem;">${esc(drama.title)}</strong>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <div style="font-size:0.8125rem;color:#f472b6;font-weight:600;">
+                ${esc(drama.genre)} · ${esc(drama.category)} · ${formatViews(drama.views)} views
+              </div>
+              <h1 class="font-display" style="font-size:clamp(1.65rem, 3.5vw, 2.4rem);font-weight:800;line-height:1.15;">
+                ${esc(drama.title)}
+              </h1>
+              <p style="font-size:0.95rem;color:var(--text-secondary);line-height:1.65;max-width:65ch;">
+                ${esc(drama.description)}
+              </p>
+
+              <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:4px;">
+                ${primaryEp ? `
+                  <button type="button" class="btn-primary" data-play-episode="${esc(primaryEp.id)}" data-drama-id="${esc(drama.id)}">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                    ${resumeEp ? `Resume Episode ${resumeEp.episodeNumber}` : `Play Episode ${primaryEp.episodeNumber}`}
+                  </button>
+                ` : ''}
+                <button type="button" class="btn-secondary" data-toggle-list="${esc(drama.id)}">
+                  ${saved ? '✓ In My List' : '+ Add to My List'}
+                </button>
+              </div>
+
+              <div class="surface-card" style="margin-top:12px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                  <h2 class="font-display" style="font-size:1.1rem;font-weight:700;">Episodes</h2>
+                  <span class="tabular-nums" style="font-size:0.8125rem;color:var(--text-secondary);">${episodes.length} episodes</span>
+                </div>
+
+                ${episodes.length > 0 ? `
+                  <div class="episode-grid">
+                    ${episodes.map((ep) => `
+                        <button type="button" class="episode-btn" data-play-episode="${esc(ep.id)}" data-drama-id="${esc(drama.id)}">
+                          <div style="width:100%;display:flex;align-items:center;justify-content:space-between;">
+                            <span class="tabular-nums" style="font-weight:700;font-size:0.875rem;">Ep ${ep.episodeNumber}</span>
+                            <span style="font-size:0.75rem;font-weight:600;color:#10b981;">Watch</span>
+                          </div>
+                          <span style="font-size:0.8125rem;color:var(--text-secondary);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;">
+                            ${esc(ep.episodeTitle)}
+                          </span>
+                        </button>
+                      `).join('')}
+                  </div>
+                ` : `
+                  <p style="font-size:0.875rem;color:var(--text-secondary);margin-top:12px;">No episodes added yet for this drama.</p>
+                `}
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderPlayerView() {
+      const drama = getDramaById(state.selectedDramaId);
+      const episodes = drama ? getEpisodesForDrama(drama.id) : [];
+      const ep = getEpisodeById(state.selectedEpisodeId) || episodes[0];
+
+      if (!drama || !ep) {
+        return `
+          <div class="empty-state">
+            <h3 class="font-display">Episode unavailable</h3>
+            <button type="button" class="btn-primary" data-nav="home">Return Home</button>
+          </div>
+        `;
+      }
+
+      const idx = episodes.findIndex((e) => e.id === ep.id);
+      const prevEp = idx > 0 ? episodes[idx - 1] : null;
+      const nextEp = idx >= 0 && idx < episodes.length - 1 ? episodes[idx + 1] : null;
+      const saved = isInMyList(drama.id);
+
+      return `
+        <section class="page-view">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap;">
+            <button type="button" class="btn-secondary" data-open-drama="${esc(drama.id)}" style="min-height:40px;padding:6px 14px;">
+              ← ${esc(drama.title)}
+            </button>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <button type="button" id="player-aspect-btn" class="btn-secondary" style="min-height:40px;padding:6px 12px;font-size:0.8125rem;">
+                9:16 Tall
+              </button>
+              <select id="player-speed-select" class="form-select" style="min-height:40px;padding:6px 12px;width:auto;font-size:0.8125rem;" aria-label="Playback speed">
+                <option value="1">1.0x Speed</option>
+                <option value="1.25">1.25x</option>
+                <option value="1.5">1.5x</option>
+                <option value="2">2.0x</option>
+              </select>
+              <button type="button" id="player-toggle-list-btn" class="btn-secondary" data-toggle-list="${esc(drama.id)}" style="min-height:40px;padding:6px 14px;">
+                ${saved ? '✓ Saved' : '+ My List'}
+              </button>
+            </div>
+          </div>
+
+          <div class="player-stage">
+            <div class="video-shell" id="video-shell">
+              <video id="drama-video-player" controls playsinline preload="metadata" poster="${esc(drama.posterUrl)}"></video>
+              <div id="video-overlay-msg" class="video-overlay-msg hidden"></div>
+            </div>
+
+            <div class="player-side-panel">
+              <div>
+                <div style="font-size:0.8125rem;color:#f472b6;font-weight:600;">
+                  Now Playing · Episode ${ep.episodeNumber} of ${episodes.length}
+                </div>
+                <h1 class="font-display" style="font-size:1.35rem;font-weight:800;margin-top:4px;">${esc(ep.episodeTitle)}</h1>
+                <p style="font-size:0.875rem;color:var(--text-secondary);margin-top:6px;">${esc(drama.title)} · ${esc(drama.genre)}</p>
+              </div>
+
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button type="button" class="btn-secondary" ${prevEp ? `data-play-episode="${esc(prevEp.id)}" data-drama-id="${esc(drama.id)}"` : 'disabled'} style="flex:1;">
+                  ← Previous Ep
+                </button>
+                <button type="button" class="btn-primary" ${nextEp ? `data-play-episode="${esc(nextEp.id)}" data-drama-id="${esc(drama.id)}"` : 'disabled'} style="flex:1;">
+                  Next Episode →
+                </button>
+              </div>
+
+              ${isTeraBoxUrl(ep.videoUrl) ? `
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" id="reload-stream-btn" class="btn-secondary" style="flex:1;min-height:38px;font-size:0.8125rem;">
+                    Reload Video Player
+                  </button>
+                  <button type="button" id="switch-mirror-btn" class="btn-secondary" style="flex:1;min-height:38px;font-size:0.8125rem;">
+                    Switch Mirror
+                  </button>
+                  <button type="button" id="terabox-web-player-btn" class="btn-secondary" style="flex:1;min-height:38px;font-size:0.8125rem;">
+                    TeraBox Player
+                  </button>
+                </div>
+                <div id="terabox-files-panel"></div>
+              ` : ''}
+
+              <div>
+                <h3 class="font-display" style="font-size:1rem;font-weight:700;margin-bottom:10px;">All Episodes</h3>
+                <div class="episode-grid">
+                  ${episodes.map((item) => {
+                    const isCurrent = item.id === ep.id;
+                    return `
+                      <button type="button" class="episode-btn ${isCurrent ? 'active-ep' : ''}" data-play-episode="${esc(item.id)}" data-drama-id="${esc(drama.id)}">
+                        <div style="width:100%;display:flex;justify-content:space-between;align-items:center;">
+                          <span class="tabular-nums" style="font-weight:700;font-size:0.85rem;">Ep ${item.episodeNumber}</span>
+                          <span style="font-size:0.72rem;color:${isCurrent ? '#f472b6' : '#10b981'};">
+                            ${isCurrent ? 'Playing' : 'Watch'}
+                          </span>
+                        </div>
+                        <span style="font-size:0.78rem;color:var(--text-secondary);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;">
+                          ${esc(item.episodeTitle)}
+                        </span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderMyListView() {
+      if (!state.user) {
+        return `
+          <div class="empty-state page-view">
+            <h2 class="font-display" style="font-size:1.3rem;">Sign in to view My List</h2>
+            <p style="font-size:0.9rem;color:var(--text-secondary);max-width:340px;">Save your favorite short dramas and sync your watchlist across devices.</p>
+            <button type="button" class="btn-primary" id="mylist-signin-cta">Sign In / Sign Up</button>
+          </div>
+        `;
+      }
+
+      const savedDramas = state.myList
+        .map((item) => getDramaById(item.dramaId))
+        .filter(Boolean);
+
+      return `
+        <section class="page-view">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+            <div>
+              <h1 class="font-display" style="font-size:1.5rem;font-weight:800;">My List</h1>
+              <p style="font-size:0.875rem;color:var(--text-secondary);">Saved dramas synced to Firestore</p>
+            </div>
+            <span class="tabular-nums" style="font-size:0.875rem;color:var(--text-secondary);">${savedDramas.length} saved</span>
+          </div>
+
+          ${savedDramas.length > 0 ? `
+            <div class="drama-grid">
+              ${savedDramas.map((d) => `
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                  ${renderPosterCard(d)}
+                  <button type="button" class="btn-secondary" data-toggle-list="${esc(d.id)}" style="min-height:38px;font-size:0.8rem;">
+                    Remove from List
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          ` : `
+            <div class="empty-state">
+              <h3 class="font-display" style="font-size:1.15rem;font-weight:700;">Your list is empty</h3>
+              <p style="font-size:0.875rem;color:var(--text-secondary);max-width:320px;">Tap "+ My List" on any series to keep it ready for your next binge.</p>
+              <button type="button" class="btn-primary" data-nav="home">Browse Dramas</button>
+            </div>
+          `}
+        </section>
+      `;
+    }
+
+    function renderHistoryView() {
+      if (!state.user) {
+        return `
+          <div class="empty-state page-view">
+            <h2 class="font-display" style="font-size:1.3rem;">Sign in to view Watch History</h2>
+            <p style="font-size:0.9rem;color:var(--text-secondary);max-width:340px;">Resume right where you left off on any episode.</p>
+            <button type="button" class="btn-primary" id="history-signin-cta">Sign In / Sign Up</button>
+          </div>
+        `;
+      }
+
+      const items = state.watchHistory.map((h) => ({
+        history: h,
+        drama: getDramaById(h.dramaId),
+        episode: getEpisodeById(h.episodeId)
+      })).filter((x) => x.drama);
+
+      return `
+        <section class="page-view">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+            <div>
+              <h1 class="font-display" style="font-size:1.5rem;font-weight:800;">Watch History</h1>
+              <p style="font-size:0.875rem;color:var(--text-secondary);">Recently played episodes</p>
+            </div>
+            ${items.length > 0 ? `<button type="button" id="clear-history-btn" class="btn-danger">Clear History</button>` : ''}
+          </div>
+
+          ${items.length > 0 ? `
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              ${items.map(({ history, drama, episode }) => `
+                <div class="surface-card" style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
+                  <div style="display:flex;align-items:center;gap:14px;min-width:0;flex:1;">
+                    <img src="${esc(drama.posterUrl)}" alt="${esc(drama.title)}" referrerpolicy="no-referrer"
+                      style="width:58px;height:78px;object-fit:cover;border-radius:10px;flex-shrink:0;background:var(--bg-elevated);" />
+                    <div style="min-width:0;">
+                      <div class="font-display" style="font-size:1rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                        ${esc(drama.title)}
+                      </div>
+                      <div style="font-size:0.8125rem;color:var(--text-secondary);margin-top:2px;">
+                        ${episode ? `Episode ${episode.episodeNumber} · ${esc(episode.episodeTitle)}` : 'Episode'}
+                      </div>
+                      <div style="font-size:0.75rem;color:var(--text-muted);margin-top:2px;">
+                        Watched ${formatTimeAgo(history.watchedAt)}
+                      </div>
+                    </div>
+                  </div>
+                  <div style="display:flex;gap:8px;align-items:center;">
+                    <button type="button" class="btn-primary" style="min-height:40px;padding:8px 14px;"
+                      data-play-episode="${esc(episode ? episode.id : (getEpisodesForDrama(drama.id)[0]?.id || ''))}"
+                      data-drama-id="${esc(drama.id)}">
+                      Resume
+                    </button>
+                    <button type="button" class="icon-btn" data-delete-history="${esc(history.id)}" aria-label="Remove history entry">
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : `
+            <div class="empty-state">
+              <h3 class="font-display" style="font-size:1.15rem;font-weight:700;">No watch history yet</h3>
+              <p style="font-size:0.875rem;color:var(--text-secondary);max-width:320px;">Start watching any drama episode and your progress will automatically appear here.</p>
+              <button type="button" class="btn-primary" data-nav="home">Discover Dramas</button>
+            </div>
+          `}
+        </section>
+      `;
+    }
+
+    function renderProfileView() {
+      if (!state.user) {
+        return `
+          <div class="empty-state page-view">
+            <h2 class="font-display" style="font-size:1.35rem;font-weight:800;">Sign in to DramaNitam</h2>
+            <p style="font-size:0.9rem;color:var(--text-secondary);max-width:340px;">Access your profile, My List, and Watch History.</p>
+            <button type="button" class="btn-primary" id="profile-signin-cta">Sign In / Create Account</button>
+          </div>
+        `;
+      }
+
+      const name = state.userProfile?.name || state.user.displayName || 'Viewer';
+      const email = state.user.email || '';
+      const admin = isAdminUser();
+
+      return `
+        <section class="page-view" style="max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:16px;">
+          <div class="surface-card" style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:14px;">
+              <div style="width:56px;height:56px;border-radius:16px;background:var(--accent-gradient);display:flex;align-items:center;justify-content:center;font-family:'Outfit',sans-serif;font-size:1.4rem;font-weight:800;flex-shrink:0;">
+                ${esc(name.charAt(0).toUpperCase())}
+              </div>
+              <div>
+                <h1 class="font-display" style="font-size:1.3rem;font-weight:800;">${esc(name)}</h1>
+                <div style="font-size:0.8125rem;color:var(--text-secondary);">
+                  ${esc(email)} · ${state.user.emailVerified ? 'Verified' : 'Unverified'}
+                </div>
+              </div>
+            </div>
+            <button type="button" id="signout-btn" class="btn-secondary">Sign Out</button>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="surface-card">
+              <div style="font-size:0.75rem;color:var(--text-muted);">Saved Dramas</div>
+              <div class="font-display tabular-nums" style="font-size:1.5rem;font-weight:800;margin-top:2px;">${state.myList.length}</div>
+            </div>
+            <div class="surface-card">
+              <div style="font-size:0.75rem;color:var(--text-muted);">Watched Series</div>
+              <div class="font-display tabular-nums" style="font-size:1.5rem;font-weight:800;margin-top:2px;">${state.watchHistory.length}</div>
+            </div>
+          </div>
+
+          ${admin ? `
+            <div class="surface-card" style="border-color:rgba(236,72,153,0.45);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+              <div>
+                <div style="font-size:0.75rem;color:#f472b6;font-weight:600;">Admin Access Enabled</div>
+                <strong class="font-display" style="font-size:1.05rem;">Manage Dramas & Episodes</strong>
+              </div>
+              <button type="button" class="btn-primary" data-nav="admin">Open Admin Panel</button>
+            </div>
+          ` : ''}
+
+          <form id="profile-update-form" class="surface-card">
+            <h2 class="font-display" style="font-size:1.1rem;font-weight:700;margin-bottom:14px;">Edit Profile</h2>
+            <div class="form-field">
+              <label class="form-label" for="profile-name-input">Display Name</label>
+              <input id="profile-name-input" class="form-input" type="text" value="${esc(name)}" maxlength="80" required />
+            </div>
+            <button type="submit" class="btn-primary">Save Display Name</button>
+          </form>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <button type="button" class="btn-secondary" data-nav="mylist">My List (${state.myList.length})</button>
+            <button type="button" class="btn-secondary" data-nav="history">Watch History (${state.watchHistory.length})</button>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderAdminView() {
+      if (!isAdminUser()) {
+        return `
+          <div class="empty-state page-view">
+            <h2 class="font-display" style="font-size:1.3rem;">Restricted Area</h2>
+            <p style="font-size:0.9rem;color:var(--text-secondary);">Admin Panel is accessible only for ${esc(ADMIN_EMAIL)}.</p>
+            <button type="button" class="btn-primary" data-nav="home">Back to Home</button>
+          </div>
+        `;
+      }
+
+      const fsDramas = state.firestoreDramas;
+      if (!state.adminSelectedDramaId && fsDramas.length > 0) {
+        state.adminSelectedDramaId = fsDramas[0].id;
+      }
+
+      const editingDrama = state.editingDramaId
+        ? fsDramas.find((d) => d.id === state.editingDramaId) || null
+        : null;
+      const editingEp = state.editingEpisodeId
+        ? state.firestoreEpisodes.find((e) => e.id === state.editingEpisodeId) || null
+        : null;
+      const activeEpDramaId = editingEp ? editingEp.dramaId : state.adminSelectedDramaId;
+
+      return `
+        <section class="page-view" style="display:flex;flex-direction:column;gap:20px;">
+          <div class="surface-card" style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:0.8rem;color:#f472b6;font-weight:600;">Admin Console · ${esc(ADMIN_EMAIL)}</div>
+              <h1 class="font-display" style="font-size:1.5rem;font-weight:800;">DramaNitam Content Studio</h1>
+              <p style="font-size:0.85rem;color:var(--text-secondary);">Add, edit, or delete dramas and episodes in Firestore.</p>
+            </div>
+            <button type="button" id="seed-demo-btn" class="btn-secondary">Sync Demo Catalog to Firestore</button>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(300px, 1fr));gap:18px;align-items:start;">
+            <!-- Add / Edit Drama Form -->
+            <form id="admin-add-drama-form" class="surface-card" style="${editingDrama ? 'border-color:rgba(236,72,153,0.55);' : ''}">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
+                <h2 class="font-display" style="font-size:1.15rem;font-weight:700;">
+                  ${editingDrama ? `Edit Drama: ${esc(editingDrama.title)}` : 'Add New Drama'}
+                </h2>
+                ${editingDrama ? `<button type="button" id="cancel-edit-drama-btn" class="btn-secondary" style="min-height:36px;padding:6px 12px;font-size:0.8rem;">Cancel</button>` : ''}
+              </div>
+
+              <div class="form-field">
+                <label class="form-label" for="adm-title">Drama Title</label>
+                <input id="adm-title" class="form-input" type="text" value="${editingDrama ? esc(editingDrama.title) : ''}" placeholder="e.g., Secrets of the Boardroom" maxlength="120" required />
+              </div>
+
+              <div class="form-field">
+                <label class="form-label" for="adm-desc">Description</label>
+                <textarea id="adm-desc" class="form-textarea" placeholder="Short drama synopsis..." maxlength="1200" required>${editingDrama ? esc(editingDrama.description) : ''}</textarea>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div class="form-field">
+                  <label class="form-label" for="adm-genre">Genre</label>
+                  <input id="adm-genre" class="form-input" type="text" value="${editingDrama ? esc(editingDrama.genre) : ''}" placeholder="e.g., CEO Romance" maxlength="50" required />
+                </div>
+                <div class="form-field">
+                  <label class="form-label" for="adm-category">Category Tab</label>
+                  <select id="adm-category" class="form-select">
+                    ${['Popular', 'New', 'Ranking', 'Romance', 'Action'].map((c) => `
+                      <option value="${c}" ${editingDrama && editingDrama.category === c ? 'selected' : ''}>${c}</option>
+                    `).join('')}
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label class="form-label" for="adm-poster">Poster URL (Cloudinary or manual HTTPS URL)</label>
+                <input id="adm-poster" class="form-input" type="text" value="${editingDrama ? esc(editingDrama.posterUrl) : ''}" placeholder="https://res.cloudinary.com/.../image/upload/...jpg" maxlength="1000" required />
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;">
+                <div class="form-field">
+                  <label class="form-label" for="adm-views">Views Count</label>
+                  <input id="adm-views" class="form-input tabular-nums" type="number" min="0" value="${editingDrama ? esc(editingDrama.views) : '125000'}" required />
+                </div>
+                <label style="display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;margin-top:8px;">
+                  <input id="adm-hot" type="checkbox" ${editingDrama && editingDrama.isHot ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--accent-pink);" />
+                  <span style="font-size:0.875rem;font-weight:600;">Mark as Hot</span>
+                </label>
+              </div>
+
+              <button type="submit" class="btn-primary" style="width:100%;">
+                ${editingDrama ? 'Save Drama Changes' : 'Publish Drama'}
+              </button>
+            </form>
+
+            <!-- Add / Edit Episode Form -->
+            <form id="admin-add-ep-form" class="surface-card" style="${editingEp ? 'border-color:rgba(236,72,153,0.55);' : ''}">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
+                <h2 class="font-display" style="font-size:1.15rem;font-weight:700;">
+                  ${editingEp ? `Edit Episode #${editingEp.episodeNumber}` : 'Add Episode Under Drama'}
+                </h2>
+                ${editingEp ? `<button type="button" id="cancel-edit-ep-btn" class="btn-secondary" style="min-height:36px;padding:6px 12px;font-size:0.8rem;">Cancel</button>` : ''}
+              </div>
+
+              <div class="form-field">
+                <label class="form-label" for="ep-drama-select">Select Drama</label>
+                <select id="ep-drama-select" class="form-select" ${fsDramas.length === 0 || editingEp ? 'disabled' : ''}>
+                  ${fsDramas.length > 0
+                    ? fsDramas.map((d) => `<option value="${esc(d.id)}" ${d.id === activeEpDramaId ? 'selected' : ''}>${esc(d.title)}</option>`).join('')
+                    : '<option value="">Publish or sync a drama first</option>'}
+                </select>
+              </div>
+
+              <div style="display:grid;grid-template-columns:120px 1fr;gap:10px;">
+                <div class="form-field">
+                  <label class="form-label" for="ep-number">Episode #</label>
+                  <input id="ep-number" class="form-input tabular-nums" type="number" min="1" max="500" value="${editingEp ? esc(editingEp.episodeNumber) : '1'}" required />
+                </div>
+                <div class="form-field">
+                  <label class="form-label" for="ep-title">Episode Title</label>
+                  <input id="ep-title" class="form-input" type="text" value="${editingEp ? esc(editingEp.episodeTitle) : ''}" placeholder="e.g., The First Encounter" maxlength="140" required />
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label class="form-label" for="ep-video">Video URL (TeraBox Share Link, Cloudinary MP4/WebM, or HTTPS URL)</label>
+                <input id="ep-video" class="form-input" type="text" value="${editingEp ? esc(editingEp.videoUrl) : ''}" placeholder="https://terabox.com/s/... or https://res.cloudinary.com/...mp4" maxlength="2000" required />
+                <div id="ep-video-hint" style="font-size:0.75rem;color:var(--text-muted);">
+                  Supports any TeraBox share link or copied share message, plus direct MP4/WebM URLs.
+                </div>
+              </div>
+
+              <button type="submit" class="btn-primary" style="width:100%;" ${fsDramas.length === 0 ? 'disabled' : ''}>
+                ${editingEp ? 'Save Episode Changes' : 'Add Episode'}
+              </button>
+            </form>
+          </div>
+
+          <!-- Manage Existing Firestore Dramas & Episodes -->
+          <div class="surface-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+              <h2 class="font-display" style="font-size:1.15rem;font-weight:700;">Firestore Catalog (${fsDramas.length} Dramas)</h2>
+            </div>
+
+            ${fsDramas.length > 0 ? `
+              <div style="display:flex;flex-direction:column;gap:14px;">
+                ${fsDramas.map((d) => {
+                  const eps = state.firestoreEpisodes
+                    .filter((e) => e.dramaId === d.id)
+                    .sort((a, b) => a.episodeNumber - b.episodeNumber);
+                  return `
+                    <div style="border:1px solid var(--border-hairline);border-radius:14px;padding:14px;background:var(--bg-canvas);">
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                        <div style="display:flex;align-items:center;gap:12px;">
+                          <img src="${esc(d.posterUrl)}" alt="${esc(d.title)}" referrerpolicy="no-referrer"
+                            style="width:46px;height:62px;object-fit:cover;border-radius:8px;background:var(--bg-surface);" />
+                          <div>
+                            <div class="font-display" style="font-weight:700;font-size:1rem;">${esc(d.title)}</div>
+                            <div style="font-size:0.8rem;color:var(--text-secondary);">
+                              ${esc(d.category)} · ${esc(d.genre)} · ${formatViews(d.views)} views ${d.isHot ? '· Hot' : ''}
+                            </div>
+                          </div>
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                          <button type="button" class="btn-secondary" style="min-height:40px;padding:8px 14px;font-size:0.8125rem;" data-admin-edit-drama="${esc(d.id)}">
+                            Edit Drama
+                          </button>
+                          <button type="button" class="btn-danger" data-admin-del-drama="${esc(d.id)}" data-title="${esc(d.title)}">
+                            Delete Drama
+                          </button>
+                        </div>
+                      </div>
+
+                      ${eps.length > 0 ? `
+                        <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border-hairline);display:flex;flex-direction:column;gap:8px;">
+                          ${eps.map((ep) => `
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:0.85rem;flex-wrap:wrap;">
+                              <div style="min-width:0;flex:1;">
+                                <span class="tabular-nums" style="font-weight:700;">Ep ${ep.episodeNumber}:</span>
+                                <span>${esc(ep.episodeTitle)}</span>
+                              </div>
+                              <div style="display:flex;gap:6px;">
+                                <button type="button" class="btn-secondary" style="min-height:34px;padding:4px 10px;font-size:0.75rem;"
+                                  data-admin-edit-ep="${esc(ep.id)}">
+                                  Edit Ep
+                                </button>
+                                <button type="button" class="btn-danger" style="min-height:34px;padding:4px 10px;font-size:0.75rem;"
+                                  data-admin-del-ep="${esc(ep.id)}" data-title="${esc(ep.episodeTitle)}">
+                                  Delete Ep
+                                </button>
+                              </div>
+                            </div>
+                          `).join('')}
+                        </div>
+                      ` : `<div style="margin-top:10px;font-size:0.8rem;color:var(--text-muted);">No episodes in Firestore yet.</div>`}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : `
+              <div class="empty-state" style="padding:28px 16px;">
+                <p style="font-size:0.875rem;color:var(--text-secondary);">Firestore catalog is empty. Add a drama above or click "Sync Demo Catalog to Firestore".</p>
+              </div>
+            `}
+          </div>
+        </section>
+      `;
+    }
+
+    // =========================================================================
+    // RENDER & EVENT DELEGATION
+    // =========================================================================
+    function renderCurrentViewIfSafe() {
+      if (state.route === 'player') {
+        const toggleBtn = document.getElementById('player-toggle-list-btn');
+        if (toggleBtn && state.selectedDramaId) {
+          toggleBtn.textContent = isInMyList(state.selectedDramaId) ? '✓ Saved' : '+ My List';
+        }
+        return;
+      }
+      renderCurrentView();
+    }
+
+    function renderCurrentView(forcePlayerReset = false) {
+      const container = document.getElementById('view-container');
+      if (!container) return;
+
+      if (forcePlayerReset) {
+        state.mountedPlayerKey = null;
+      }
+
+      let html = '';
+      switch (state.route) {
+        case 'details': html = renderDetailsView(); break;
+        case 'player': html = renderPlayerView(); break;
+        case 'mylist': html = renderMyListView(); break;
+        case 'history': html = renderHistoryView(); break;
+        case 'profile': html = renderProfileView(); break;
+        case 'admin': html = renderAdminView(); break;
+        default: html = renderHomeView(); break;
+      }
+      container.innerHTML = html;
+      wireViewListeners();
+    }
+
+    function wireViewListeners() {
+      // Search input
+      const searchInput = document.getElementById('home-search-input');
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+          const caret = e.target.selectionStart;
+          state.searchQuery = e.target.value;
+          renderCurrentView();
+          const refreshed = document.getElementById('home-search-input');
+          if (refreshed) {
+            refreshed.focus();
+            refreshed.setSelectionRange(caret, caret);
+          }
+        });
+      }
+
+      document.getElementById('clear-search-btn')?.addEventListener('click', () => {
+        state.searchQuery = '';
+        renderCurrentView();
+      });
+
+      document.getElementById('reset-filter-btn')?.addEventListener('click', () => {
+        state.searchQuery = '';
+        state.category = 'Popular';
+        renderCurrentView();
+      });
+
+      // Player attachment
+      const videoEl = document.getElementById('drama-video-player');
+      if (videoEl && state.route === 'player') {
+        const drama = getDramaById(state.selectedDramaId);
+        const ep = getEpisodeById(state.selectedEpisodeId) || (drama ? getEpisodesForDrama(drama.id)[0] : null);
+        if (drama && ep) {
+          attachPlayableVideo(drama, ep);
+          recordWatchHistory(drama.id, ep.id);
+          document.getElementById('player-aspect-btn')?.addEventListener('click', () => {
+            const shell = document.getElementById('video-shell');
+            const nextLandscape = !shell?.classList.contains('landscape');
+            state.playerAspect = nextLandscape ? 'landscape' : 'portrait';
+            applyPlayerAspect(state.playerAspect);
+          });
+          document.getElementById('reload-stream-btn')?.addEventListener('click', () => {
+            attachPlayableVideo(drama, ep, true, state.teraboxActiveFid || '', false);
+          });
+          document.getElementById('switch-mirror-btn')?.addEventListener('click', () => {
+            if (state.embedMirrors.length > 0) {
+              stopDemoVideoLoop();
+              state.embedMirrorIdx = (state.embedMirrorIdx + 1) % state.embedMirrors.length;
+              const nextUrl = state.embedMirrors[state.embedMirrorIdx];
+              if (isSafeHttpUrl(nextUrl)) {
+                state.activeEmbedUrl = nextUrl;
+                mountEmbedIframe(nextUrl);
+                showToast(`Switched TeraBox player mirror (${state.embedMirrorIdx + 1}/${state.embedMirrors.length})`);
+                return;
+              }
+            }
+            attachPlayableVideo(drama, ep, true, state.teraboxActiveFid || '', false);
+          });
+          document.getElementById('terabox-web-player-btn')?.addEventListener('click', () => {
+            const mirrors = buildClientTeraBoxMirrors(ep.videoUrl);
+            const webUrl = state.activeWebPlayerUrl || mirrors.webPlayerUrl || state.activeEmbedUrl;
+            if (webUrl && isSafeHttpUrl(webUrl)) {
+              stopDemoVideoLoop();
+              mountEmbedIframe(webUrl);
+              showToast('Switched to TeraBox Web Player');
+            } else {
+              attachPlayableVideo(drama, ep, true, state.teraboxActiveFid || '', false);
+            }
+          });
+        }
+        document.getElementById('player-speed-select')?.addEventListener('change', (e) => {
+          videoEl.playbackRate = Number(e.target.value) || 1;
+        });
+      }
+
+      const epVideoInput = document.getElementById('ep-video');
+      const epVideoHint = document.getElementById('ep-video-hint');
+      if (epVideoInput && epVideoHint) {
+        const syncVideoUrlHint = () => {
+          const rawVal = epVideoInput.value.trim();
+          const val = normalizeVideoUrlInput(rawVal);
+          if (!rawVal) {
+            epVideoHint.style.color = 'var(--text-muted)';
+            epVideoHint.textContent = 'Supports any TeraBox share link or copied share message, plus direct MP4/WebM URLs.';
+          } else if (isTeraBoxUrl(val)) {
+            epVideoHint.style.color = '#10b981';
+            epVideoHint.textContent = 'TeraBox link detected — full video will stream inside DramaNitam.';
+          } else if (isSafeHttpUrl(val)) {
+            epVideoHint.style.color = '#f472b6';
+            epVideoHint.textContent = 'Direct HTTP/HTTPS video stream detected.';
+          } else {
+            epVideoHint.style.color = '#fca5a5';
+            epVideoHint.textContent = 'Enter a valid https:// TeraBox or MP4/WebM link.';
+          }
+        };
+        epVideoInput.addEventListener('input', syncVideoUrlHint);
+        syncVideoUrlHint();
+      }
+
+      // Sign-in CTAs inside pages
+      document.getElementById('mylist-signin-cta')?.addEventListener('click', () => openAuthModal('login'));
+      document.getElementById('history-signin-cta')?.addEventListener('click', () => openAuthModal('login'));
+      document.getElementById('profile-signin-cta')?.addEventListener('click', () => openAuthModal('login'));
+
+      // Sign out
+      document.getElementById('signout-btn')?.addEventListener('click', async () => {
+        await signOut(auth);
+        showToast('Signed out');
+        navigate('home');
+      });
+
+      // Profile edit form
+      document.getElementById('profile-update-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!state.user || !state.user.emailVerified) {
+          showToast('Verify your email first to save profile changes.', 'error');
+          return;
+        }
+        const nextName = document.getElementById('profile-name-input').value.trim();
+        if (!nextName) return;
+        try {
+          await updateDoc(doc(db, 'users', state.user.uid), { name: nextName });
+          showToast('Display name updated!', 'success');
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, `users/${state.user.uid}`);
+        }
+      });
+
+      // Clear watch history
+      document.getElementById('clear-history-btn')?.addEventListener('click', async () => {
+        const ok = await openConfirmModal('Clear Watch History', 'Remove all watch history items from your account?');
+        if (!ok || !state.user) return;
+        try {
+          const batch = writeBatch(db);
+          state.watchHistory.forEach((h) => batch.delete(doc(db, 'watchHistory', h.id)));
+          await batch.commit();
+          showToast('Watch history cleared');
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, 'watchHistory');
+        }
+      });
+
+      // Admin actions
+      document.getElementById('seed-demo-btn')?.addEventListener('click', seedDemoCatalogToFirestore);
+
+      document.getElementById('ep-drama-select')?.addEventListener('change', (e) => {
+        state.adminSelectedDramaId = e.target.value;
+      });
+
+      document.getElementById('cancel-edit-drama-btn')?.addEventListener('click', () => {
+        state.editingDramaId = null;
+        renderCurrentView();
+      });
+
+      document.getElementById('cancel-edit-ep-btn')?.addEventListener('click', () => {
+        state.editingEpisodeId = null;
+        renderCurrentView();
+      });
+
+      document.getElementById('admin-add-drama-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const title = document.getElementById('adm-title').value.trim();
+        const description = document.getElementById('adm-desc').value.trim();
+        const genre = document.getElementById('adm-genre').value.trim();
+        const category = document.getElementById('adm-category').value;
+        const posterUrl = document.getElementById('adm-poster').value.trim();
+        const views = parseInt(document.getElementById('adm-views').value, 10) || 0;
+        const isHot = document.getElementById('adm-hot').checked;
+
+        if (state.editingDramaId) {
+          const ok = await adminUpdateDrama(state.editingDramaId, { title, description, genre, category, posterUrl, views, isHot });
+          if (ok) {
+            state.editingDramaId = null;
+            renderCurrentView();
+          }
+        } else {
+          const createdId = await adminAddDrama({ title, description, genre, category, posterUrl, views, isHot });
+          if (createdId) {
+            state.adminSelectedDramaId = createdId;
+            e.target.reset();
+          }
+        }
+      });
+
+      document.getElementById('admin-add-ep-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const dramaId = document.getElementById('ep-drama-select').value;
+        const episodeNumber = parseInt(document.getElementById('ep-number').value, 10) || 1;
+        const episodeTitle = document.getElementById('ep-title').value.trim();
+        const videoUrl = normalizeVideoUrlInput(document.getElementById('ep-video').value);
+
+        if (state.editingEpisodeId) {
+          const ok = await adminUpdateEpisode(state.editingEpisodeId, { episodeNumber, episodeTitle, videoUrl, isFree: true });
+          if (ok) {
+            state.editingEpisodeId = null;
+            renderCurrentView();
+          }
+        } else {
+          if (!dramaId) {
+            showToast('Select a drama first.', 'error');
+            return;
+          }
+          await adminAddEpisode({ dramaId, episodeNumber, episodeTitle, videoUrl, isFree: true });
+          document.getElementById('ep-number').value = episodeNumber + 1;
+          document.getElementById('ep-title').value = '';
+          document.getElementById('ep-video').value = '';
+        }
+      });
+    }
+
+    // Global click delegation for dynamic cards & nav buttons
+    document.addEventListener('click', async (e) => {
+      const navBtn = e.target.closest('[data-nav]');
+      if (navBtn) {
+        navigate(navBtn.dataset.nav);
+        return;
+      }
+
+      const catBtn = e.target.closest('[data-category]');
+      if (catBtn) {
+        state.category = catBtn.dataset.category;
+        state.searchQuery = '';
+        renderCurrentView();
+        return;
+      }
+
+      const openDramaBtn = e.target.closest('[data-open-drama]');
+      if (openDramaBtn) {
+        navigate('details', { dramaId: openDramaBtn.dataset.openDrama });
+        return;
+      }
+
+      const playFirstBtn = e.target.closest('[data-play-first]');
+      if (playFirstBtn) {
+        const dramaId = playFirstBtn.dataset.playFirst;
+        const eps = getEpisodesForDrama(dramaId);
+        if (eps.length > 0) {
+          navigate('player', { dramaId, episodeId: eps[0].id });
+        } else {
+          navigate('details', { dramaId });
+        }
+        return;
+      }
+
+      const playEpBtn = e.target.closest('[data-play-episode]');
+      if (playEpBtn) {
+        const episodeId = playEpBtn.dataset.playEpisode;
+        const dramaId = playEpBtn.dataset.dramaId;
+        const ep = getEpisodeById(episodeId);
+        if (!ep) return;
+        navigate('player', { dramaId, episodeId });
+        return;
+      }
+
+      const toggleListBtn = e.target.closest('[data-toggle-list]');
+      if (toggleListBtn) {
+        await toggleMyList(toggleListBtn.dataset.toggleList);
+        return;
+      }
+
+      const delHistBtn = e.target.closest('[data-delete-history]');
+      if (delHistBtn) {
+        const hid = delHistBtn.dataset.deleteHistory;
+        try {
+          await deleteDoc(doc(db, 'watchHistory', hid));
+          showToast('Removed from history');
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, `watchHistory/${hid}`);
+        }
+        return;
+      }
+
+      const adminEditDrama = e.target.closest('[data-admin-edit-drama]');
+      if (adminEditDrama) {
+        state.editingDramaId = adminEditDrama.dataset.adminEditDrama;
+        renderCurrentView();
+        document.getElementById('admin-add-drama-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+
+      const adminEditEp = e.target.closest('[data-admin-edit-ep]');
+      if (adminEditEp) {
+        state.editingEpisodeId = adminEditEp.dataset.adminEditEp;
+        renderCurrentView();
+        document.getElementById('admin-add-ep-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+
+      const adminDelDrama = e.target.closest('[data-admin-del-drama]');
+      if (adminDelDrama) {
+        const did = adminDelDrama.dataset.adminDelDrama;
+        if (state.editingDramaId === did) state.editingDramaId = null;
+        await adminDeleteDrama(did, adminDelDrama.dataset.title);
+        return;
+      }
+
+      const adminDelEp = e.target.closest('[data-admin-del-ep]');
+      if (adminDelEp) {
+        const eid = adminDelEp.dataset.adminDelEp;
+        if (state.editingEpisodeId === eid) state.editingEpisodeId = null;
+        await adminDeleteEpisode(eid, adminDelEp.dataset.title);
+        return;
+      }
+    });
+
+    document.getElementById('brand-home-btn').addEventListener('click', () => navigate('home'));
+
+    // Dismiss Splash Screen smoothly
+    window.addEventListener('DOMContentLoaded', () => {
+      renderCurrentView();
+      setTimeout(() => {
+        document.getElementById('splash-screen')?.classList.add('hidden-splash');
+      }, 1050);
+    });
+  </script>
+</body>
+</html>
