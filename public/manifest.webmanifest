@@ -1,0 +1,33 @@
+{
+  "id": "/",
+  "name": "DramaNitam — Short Drama Streaming",
+  "short_name": "DramaNitam",
+  "description": "Mobile-first vertical short drama streaming platform.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "categories": ["entertainment", "video"],
+  "theme_color": "#09090d",
+  "background_color": "#09090d",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

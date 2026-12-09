@@ -160,5 +160,118 @@ export async function runSecurityRulesSuite() {
     })
   );
 
+  // 13. Non-Admin Arbitrary Views Inflation -> FAILS
+  await assertFails(
+    updateDoc(doc(userACtx.firestore(), 'dramas/d1'), {
+      views: 999999,
+    })
+  );
+
+  // 14. Unauthorized Categories Array Injection -> FAILS
+  await assertFails(
+    setDoc(doc(adminCtx.firestore(), 'dramas/d_bad_cats'), {
+      id: 'd_bad_cats',
+      title: 'Bad Categories',
+      description: 'Valid description',
+      genre: 'Action',
+      category: 'Action',
+      categories: ['InvalidCategory'],
+      posterUrl: 'https://example.com/p.jpg',
+      views: 0,
+      isHot: false,
+      createdAt: serverTimestamp(),
+    })
+  );
+
+  // 15. Out-of-Bounds Episode Season Number -> FAILS
+  await assertFails(
+    setDoc(doc(adminCtx.firestore(), 'episodes/ep_bad_season'), {
+      id: 'ep_bad_season',
+      dramaId: 'd1',
+      seasonNumber: 999,
+      episodeNumber: 1,
+      episodeTitle: 'Bad Season',
+      videoUrl: 'https://example.com/v.mp4',
+      isFree: true,
+      createdAt: serverTimestamp(),
+    })
+  );
+
+  // 16. Admin Creating Drama Without Optional Title -> SUCCEEDS
+  await assertSucceeds(
+    setDoc(doc(adminCtx.firestore(), 'dramas/d_optional_title'), {
+      id: 'd_optional_title',
+      title: '',
+      description: 'Valid description',
+      genre: 'Action',
+      category: 'K-Drama',
+      posterUrl: 'https://example.com/p.jpg',
+      views: 0,
+      isHot: false,
+      createdAt: serverTimestamp(),
+    })
+  );
+
+  // 17. Invalid seasonLinks Type -> FAILS
+  await assertFails(
+    updateDoc(doc(adminCtx.firestore(), 'dramas/d_optional_title'), {
+      seasonLinks: 'invalid',
+    })
+  );
+
+  // 18. Non-Admin Banner Ad Write -> FAILS
+  await assertFails(
+    setDoc(doc(userACtx.firestore(), 'adSlots/home_top'), {
+      id: 'home_top',
+      enabled: true,
+      code: '<script>alert(1)</script>',
+      height: 90,
+      updatedAt: serverTimestamp(),
+    })
+  );
+
+  // 19. Invalid Ad Slot ID -> FAILS
+  await assertFails(
+    setDoc(doc(adminCtx.firestore(), 'adSlots/unknown_slot'), {
+      id: 'unknown_slot',
+      enabled: true,
+      code: '<div>Ad</div>',
+      height: 90,
+      updatedAt: serverTimestamp(),
+    })
+  );
+
+  // 20. Admin Valid Banner Ad Slot Write & Public Read -> SUCCEEDS
+  await assertSucceeds(
+    setDoc(doc(adminCtx.firestore(), 'adSlots/player_top'), {
+      id: 'player_top',
+      enabled: true,
+      code: '<div class="banner">Ad</div>',
+      height: 90,
+      updatedAt: serverTimestamp(),
+    })
+  );
+  await assertSucceeds(getDoc(doc(userACtx.firestore(), 'adSlots/player_top')));
+
+  // 21. Admin Valid Global Website Ad Slot Write & Non-Admin Reject -> VERIFIED
+  await assertSucceeds(
+    setDoc(doc(adminCtx.firestore(), 'adSlots/site_global'), {
+      id: 'site_global',
+      enabled: true,
+      code: '<script src="https://example.com/site-ads.js"></script>',
+      height: 90,
+      updatedAt: serverTimestamp(),
+    })
+  );
+  await assertFails(
+    setDoc(doc(userACtx.firestore(), 'adSlots/site_global'), {
+      id: 'site_global',
+      enabled: true,
+      code: '<script>bad()</script>',
+      height: 90,
+      updatedAt: serverTimestamp(),
+    })
+  );
+
   await testEnv.cleanup();
 }

@@ -66,14 +66,16 @@ service cloud.firestore {
     }
 
     function isValidDrama(data, dramaId) {
-      return data.keys().hasAll(['id', 'title', 'description', 'genre', 'category', 'posterUrl', 'views', 'isHot', 'createdAt'])
-        && data.keys().hasOnly(['id', 'title', 'description', 'genre', 'category', 'posterUrl', 'views', 'isHot', 'createdAt'])
+      return data.keys().hasAll(['id', 'description', 'genre', 'category', 'posterUrl', 'views', 'isHot', 'createdAt'])
+        && data.keys().hasOnly(['id', 'title', 'description', 'genre', 'category', 'categories', 'seasons', 'seasonLinks', 'posterUrl', 'views', 'isHot', 'createdAt'])
         && data.id is string
         && isValidId(data.id)
         && data.id == dramaId
-        && data.title is string
-        && data.title.size() >= 1
-        && data.title.size() <= 120
+        && (!('title' in data) || (
+          data.title is string
+          && data.title.size() >= 0
+          && data.title.size() <= 120
+        ))
         && data.description is string
         && data.description.size() >= 1
         && data.description.size() <= 1200
@@ -81,7 +83,25 @@ service cloud.firestore {
         && data.genre.size() >= 1
         && data.genre.size() <= 50
         && data.category is string
-        && data.category in ['Popular', 'New', 'Ranking', 'Romance', 'Action']
+        && data.category in ['Popular', 'New', 'Ranking', 'K-Drama', 'Chinese', 'Japanese', 'Animation', 'Romance', 'Action']
+        && (!('categories' in data) || (
+          data.categories is list
+          && data.categories.size() >= 1
+          && data.categories.size() <= 8
+          && data.categories[0] is string
+          && data.categories.hasOnly(['Popular', 'New', 'Ranking', 'K-Drama', 'Chinese', 'Japanese', 'Animation', 'Romance', 'Action'])
+        ))
+        && (!('seasons' in data) || (
+          data.seasons is list
+          && data.seasons.size() >= 0
+          && data.seasons.size() <= 50
+          && (data.seasons.size() == 0 || (data.seasons[0] is int && data.seasons[0] >= 1 && data.seasons[0] <= 50))
+        ))
+        && (!('seasonLinks' in data) || (
+          data.seasonLinks is map
+          && data.seasonLinks.size() >= 0
+          && data.seasonLinks.size() <= 50
+        ))
         && data.posterUrl is string
         && data.posterUrl.size() >= 1
         && data.posterUrl.size() <= 1000
@@ -94,12 +114,17 @@ service cloud.firestore {
 
     function isValidEpisode(data, episodeId) {
       return data.keys().hasAll(['id', 'dramaId', 'episodeNumber', 'episodeTitle', 'videoUrl', 'isFree', 'createdAt'])
-        && data.keys().hasOnly(['id', 'dramaId', 'episodeNumber', 'episodeTitle', 'videoUrl', 'isFree', 'createdAt'])
+        && data.keys().hasOnly(['id', 'dramaId', 'seasonNumber', 'episodeNumber', 'episodeTitle', 'videoUrl', 'isFree', 'createdAt'])
         && data.id is string
         && isValidId(data.id)
         && data.id == episodeId
         && data.dramaId is string
         && isValidId(data.dramaId)
+        && (!('seasonNumber' in data) || (
+          data.seasonNumber is int
+          && data.seasonNumber >= 1
+          && data.seasonNumber <= 50
+        ))
         && data.episodeNumber is int
         && data.episodeNumber >= 1
         && data.episodeNumber <= 500
@@ -133,6 +158,26 @@ service cloud.firestore {
         && data.episodeId is string
         && isValidId(data.episodeId)
         && data.watchedAt is timestamp;
+    }
+
+    function isValidAdSlotId(slotId) {
+      return slotId is string && slotId in ['home_top', 'home_bottom', 'player_top', 'player_bottom', 'site_global'];
+    }
+
+    function isValidAdSlot(data, slotId) {
+      return data.keys().hasAll(['id', 'enabled', 'code', 'height', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'enabled', 'code', 'height', 'updatedAt'])
+        && data.id is string
+        && isValidAdSlotId(data.id)
+        && data.id == slotId
+        && data.enabled is bool
+        && data.code is string
+        && data.code.size() >= 0
+        && data.code.size() <= 10000
+        && data.height is int
+        && data.height >= 40
+        && data.height <= 400
+        && data.updatedAt is timestamp;
     }
 
     // -------------------------------------------------------------------------
@@ -193,12 +238,18 @@ service cloud.firestore {
         && isValidDrama(incoming(), dramaId)
         && incoming().createdAt == request.time;
 
-      allow update: if isAdmin()
-        && isValidId(dramaId)
+      allow update: if isValidId(dramaId)
         && isValidDrama(incoming(), dramaId)
         && incoming().id == existing().id
         && incoming().createdAt == existing().createdAt
-        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'genre', 'category', 'posterUrl', 'views', 'isHot']);
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'genre', 'category', 'categories', 'seasons', 'seasonLinks', 'posterUrl', 'views', 'isHot']))
+          || (
+            isVerifiedUser()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['views'])
+            && incoming().views == existing().views + 1
+          )
+        );
 
       allow delete: if isValidId(dramaId) && isAdmin();
     }
@@ -220,7 +271,7 @@ service cloud.firestore {
         && incoming().id == existing().id
         && incoming().dramaId == existing().dramaId
         && incoming().createdAt == existing().createdAt
-        && incoming().diff(existing()).affectedKeys().hasOnly(['episodeNumber', 'episodeTitle', 'videoUrl', 'isFree']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['seasonNumber', 'episodeNumber', 'episodeTitle', 'videoUrl', 'isFree']);
 
       allow delete: if isValidId(episodeId) && isAdmin();
     }
@@ -262,6 +313,26 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly(['episodeId', 'watchedAt']);
 
       allow delete: if isVerifiedUser() && isValidId(historyId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // Ad Slots: public banner ad config for viewers, admin-only mutations
+    match /adSlots/{slotId} {
+      allow get: if isValidAdSlotId(slotId);
+      allow list: if true;
+
+      allow create: if isAdmin()
+        && isValidAdSlotId(slotId)
+        && isValidAdSlot(incoming(), slotId)
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidAdSlotId(slotId)
+        && isValidAdSlot(incoming(), slotId)
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'code', 'height', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidAdSlotId(slotId);
     }
   }
 }

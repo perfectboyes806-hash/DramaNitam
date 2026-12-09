@@ -56,9 +56,9 @@
         },
         "title": {
           "type": "string",
-          "minLength": 1,
+          "minLength": 0,
           "maxLength": 120,
-          "description": "Drama series title."
+          "description": "Optional drama series title."
         },
         "description": {
           "type": "string",
@@ -74,8 +74,20 @@
         },
         "category": {
           "type": "string",
-          "enum": ["Popular", "New", "Ranking", "Romance", "Action"],
+          "enum": ["Popular", "New", "Ranking", "K-Drama", "Chinese", "Japanese", "Animation", "Romance", "Action"],
           "description": "Primary browse tab category."
+        },
+        "categories": {
+          "type": "array",
+          "description": "Optional list of up to 8 browse categories assigned to the drama."
+        },
+        "seasons": {
+          "type": "array",
+          "description": "Optional sorted list of up to 50 season numbers (1-50) configured for the drama."
+        },
+        "seasonLinks": {
+          "type": "object",
+          "description": "Optional map of season number string (e.g., '2') to linked drama document ID."
         },
         "posterUrl": {
           "type": "string",
@@ -97,7 +109,7 @@
           "description": "Server timestamp when drama was published."
         }
       },
-      "required": ["id", "title", "description", "genre", "category", "posterUrl", "views", "isHot", "createdAt"]
+      "required": ["id", "description", "genre", "category", "posterUrl", "views", "isHot", "createdAt"]
     },
     "Episode": {
       "title": "Episode",
@@ -117,6 +129,10 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$",
           "description": "Parent drama document ID."
+        },
+        "seasonNumber": {
+          "type": "integer",
+          "description": "Optional season number starting at 1 (defaults to 1)."
         },
         "episodeNumber": {
           "type": "integer",
@@ -206,6 +222,38 @@
         }
       },
       "required": ["userId", "dramaId", "episodeId", "watchedAt"]
+    },
+    "AdSlot": {
+      "title": "AdSlot",
+      "description": "Configurable website and banner ad placements managed by Admin.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": ["home_top", "home_bottom", "player_top", "player_bottom", "site_global"],
+          "description": "Fixed placement slot identifier matching document ID."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether the banner ad is active and visible to viewers."
+        },
+        "code": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10000,
+          "description": "HTML/script banner ad embed snippet installed by Admin."
+        },
+        "height": {
+          "type": "integer",
+          "description": "Display container height in pixels (40 to 400)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": ["id", "enabled", "code", "height", "updatedAt"]
     }
   },
   "firestore": {
@@ -228,6 +276,10 @@
     "/watchHistory/{historyId}": {
       "schema": { "$ref": "#/entities/WatchHistoryEntry" },
       "description": "Per-user watch history records."
+    },
+    "/adSlots/{slotId}": {
+      "schema": { "$ref": "#/entities/AdSlot" },
+      "description": "Public banner ad configuration slots managed exclusively by admin."
     }
   }
 }
