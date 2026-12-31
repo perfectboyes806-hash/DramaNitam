@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.DramaNitam" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/dn_bg</item>
+        <item name="android:statusBarColor">@color/dn_bg</item>
+        <item name="android:navigationBarColor">@color/dn_bg</item>
+        <item name="colorPrimary">@color/dn_accent</item>
+        <item name="colorAccent">@color/dn_accent</item>
+    </style>
+</resources>

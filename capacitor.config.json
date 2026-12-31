@@ -1,0 +1,21 @@
+{
+  "appId": "com.dramanitam.app",
+  "appName": "DramaNitam",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "url": "https://ais-pre-q6w7mxx5type4ary65ybah-1073504740470.asia-southeast1.run.app",
+    "cleartext": false,
+    "androidScheme": "https",
+    "allowNavigation": [
+      "ais-pre-q6w7mxx5type4ary65ybah-1073504740470.asia-southeast1.run.app",
+      "*.firebaseapp.com",
+      "*.googleapis.com",
+      "accounts.google.com"
+    ]
+  },
+  "android": {
+    "backgroundColor": "#09090d",
+    "allowMixedContent": false
+  }
+}

@@ -1,15 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <linearGradient id="dn-bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#1a1225" />
-      <stop offset="100%" stop-color="#09090d" />
+    <radialGradient id="dn-bg" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#3c1816" />
+      <stop offset="100%" stop-color="#220909" />
+    </radialGradient>
+    <linearGradient id="dn-gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f7c89b" />
+      <stop offset="45%" stop-color="#e38d65" />
+      <stop offset="100%" stop-color="#9e3950" />
     </linearGradient>
-    <linearGradient id="dn-accent" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#ec4899" />
-      <stop offset="100%" stop-color="#8b5cf6" />
+    <linearGradient id="dn-inner" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#6e1e2b" />
+      <stop offset="55%" stop-color="#c95b63" />
+      <stop offset="100%" stop-color="#f4be75" />
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#dn-bg)" />
-  <rect x="76" y="76" width="360" height="360" rx="84" fill="url(#dn-accent)" />
-  <polygon points="214,174 342,256 214,338" fill="#ffffff" />
+  <path d="M126 106 H244 C346 106 406 168 406 256 C406 344 346 406 244 406 H126 Z M184 160 V352 H242 C310 352 346 314 346 256 C346 198 310 160 242 160 Z" fill="url(#dn-gold)" />
+  <path d="M126 106 L184 160 V352 L126 406 Z" fill="url(#dn-inner)" opacity="0.88" />
 </svg>

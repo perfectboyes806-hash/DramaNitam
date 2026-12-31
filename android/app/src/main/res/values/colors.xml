@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="dn_bg">#09090D</color>
+    <color name="dn_surface">#14141D</color>
+    <color name="dn_accent">#EC4899</color>
+    <color name="dn_icon_bg">#2A0B0E</color>
+</resources>
